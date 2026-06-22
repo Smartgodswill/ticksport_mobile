@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/theme/theme_barrel.dart';
+import '../../../../config/routes/route_names.dart';
+import '../providers/auth_provider.dart';
+import '../providers/auth_state.dart';
+import '_google_auth_button.dart';
+
+class LoginPage extends ConsumerWidget {
+  const LoginPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authNotifierProvider);
+    final isLoading = authState.status == AuthStatus.loading;
+
+    ref.listen<AuthState>(authNotifierProvider, (prev, next) {
+      if (next.error != null && next.error != prev?.error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(next.error!),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    });
+
+    return Scaffold(
+      backgroundColor: AppColors.darkBg,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 35),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.of(context).size.height -
+                  MediaQuery.of(context).padding.top -
+                  MediaQuery.of(context).padding.bottom -
+                  70, // account for vertical padding
+            ),
+            child: IntrinsicHeight(
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 0.46.sh,
+                    width: double.infinity,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          'assets/images/png/introimage.png',
+                          fit: BoxFit.cover,
+                        ),
+                        Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Colors.transparent, AppColors.darkBg],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: [0.45, 1.0],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          SizedBox(height: 8.h),
+                          RichText(
+                            textAlign: TextAlign.center,
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontSize: 32.sp,
+                                color: AppColors.darkTextPrimary,
+                                fontWeight: FontWeight.bold,
+                                height: 1.2,
+                              ),
+                              children: const [
+                                TextSpan(text: 'Welcome\n'),
+                                TextSpan(
+                                  text: 'back.',
+                                  style: TextStyle(color: AppColors.brandGreen),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          Text(
+                            'Your predictions are waiting.\nSign in to pick up where you left off.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              color: AppColors.darkTextSecondary,
+                              height: 1.6,
+                            ),
+                          ),
+                          const Spacer(),
+                          GoogleAuthButton(
+                            label: 'Sign in with Google',
+                            isLoading: isLoading,
+                            onPressed: () => ref
+                                .read(authNotifierProvider.notifier)
+                                .signInWithGoogle(),
+                          ),
+                          SizedBox(height: 16.h),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                "Don't have an account? ",
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  color: AppColors.darkTextSecondary,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: isLoading
+                                    ? null
+                                    : () => context.go(RouteNames.register),
+                                child: Text(
+                                  'Sign Up',
+                                  style: TextStyle(fontSize: 13.sp),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 24.h),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
