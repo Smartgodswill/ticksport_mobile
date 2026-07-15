@@ -62,9 +62,17 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
     });
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1B2E),
-      body: SafeArea(
-        child: Column(
+      backgroundColor: AppColors.darkBg,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF020406), Color(0xFF080C14)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
           children: [
             // ── Header ────────────────────────────────────────────────────────
             Padding(
@@ -97,10 +105,10 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.brandGreen.withValues(alpha: 0.15),
+                      color: AppColors.brandBlue.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: AppColors.brandGreen.withValues(alpha: 0.4),
+                        color: AppColors.brandBlue.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Row(
@@ -114,7 +122,7 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                         Text(
                           '$coinBalance',
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.brandGreen,
+                            color: AppColors.brandBlue,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -154,28 +162,37 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? AppColors.brandGreen.withValues(alpha: 0.15)
+                                    ? AppColors.brandBlue.withValues(alpha: 0.15)
                                     : Colors.white.withValues(alpha: 0.03),
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
                                   color: isSelected
-                                      ? AppColors.brandGreen
-                                      : Colors.white.withValues(alpha: 0.1),
+                                      ? AppColors.brandBlue
+                                      : Colors.white.withValues(alpha: 0.08),
                                   width: 2,
                                 ),
+                                boxShadow: isSelected
+                                    ? [
+                                        BoxShadow(
+                                          color: AppColors.brandBlue.withValues(alpha: 0.12),
+                                          blurRadius: 16,
+                                          spreadRadius: -2,
+                                        ),
+                                      ]
+                                    : null,
                               ),
                               child: Column(
                                 children: [
                                   Icon(
                                     Icons.grid_on_rounded,
-                                    color: isSelected ? AppColors.brandGreen : Colors.white54,
+                                    color: isSelected ? AppColors.brandBlue : Colors.white54,
                                     size: 24,
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     f,
                                     style: AppTextStyles.bodyMedium.copyWith(
-                                      color: isSelected ? AppColors.brandGreen : Colors.white,
+                                      color: isSelected ? AppColors.brandBlue : Colors.white,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -225,15 +242,24 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.brandGreen.withValues(alpha: 0.15)
+                                ? AppColors.brandBlue.withValues(alpha: 0.15)
                                 : Colors.white.withValues(alpha: 0.03),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: isSelected
-                                  ? AppColors.brandGreen
-                                  : Colors.white.withValues(alpha: 0.1),
+                                  ? AppColors.brandBlue
+                                  : Colors.white.withValues(alpha: 0.08),
                               width: 2,
                             ),
+                            boxShadow: isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: AppColors.brandBlue.withValues(alpha: 0.12),
+                                      blurRadius: 16,
+                                      spreadRadius: -2,
+                                    ),
+                                  ]
+                                : null,
                           ),
                           child: Row(
                             children: [
@@ -241,13 +267,13 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? AppColors.brandGreen.withValues(alpha: 0.2)
+                                      ? AppColors.brandBlue.withValues(alpha: 0.2)
                                       : Colors.white.withValues(alpha: 0.05),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
                                   icon,
-                                  color: isSelected ? AppColors.brandGreen : Colors.white70,
+                                  color: isSelected ? AppColors.brandBlue : Colors.white70,
                                   size: 24,
                                 ),
                               ),
@@ -259,7 +285,7 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                                     Text(
                                       title,
                                       style: AppTextStyles.bodyLarge.copyWith(
-                                        color: isSelected ? AppColors.brandGreen : Colors.white,
+                                        color: isSelected ? AppColors.brandBlue : Colors.white,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -287,9 +313,19 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F223D),
+                color: const Color(0xFF0A0F17).withValues(alpha: 0.90),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                border: Border.all(
+                  color: AppColors.brandBlue.withValues(alpha: 0.15),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    blurRadius: 24,
+                    offset: const Offset(0, -8),
+                  ),
+                ],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -318,7 +354,7 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                     height: 54,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandGreen,
+                        backgroundColor: AppColors.brandBlue,
                         foregroundColor: AppColors.black,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(28),
@@ -352,6 +388,7 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
           ],
         ),
       ),
+     ),
     );
   }
 }
@@ -536,13 +573,13 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
                 color: isWin
-                    ? AppColors.brandGreen.withValues(alpha: 0.5)
+                    ? AppColors.brandBlue.withValues(alpha: 0.5)
                     : AppColors.error.withValues(alpha: 0.5),
                 width: 2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: (isWin ? AppColors.brandGreen : AppColors.error).withValues(alpha: 0.3),
+                  color: (isWin ? AppColors.brandBlue : AppColors.error).withValues(alpha: 0.3),
                   blurRadius: 30,
                   spreadRadius: 5,
                 ),
@@ -556,7 +593,7 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                   style: AppTextStyles.titleLarge.copyWith(
                     fontSize: 32,
                     fontWeight: FontWeight.w900,
-                    color: isWin ? AppColors.brandGreen : AppColors.error,
+                    color: isWin ? AppColors.brandBlue : AppColors.error,
                     letterSpacing: 2,
                   ),
                 ),
@@ -596,7 +633,7 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                       Text(
                         '+${result.coinsWon} Coins Payout!',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.brandGreen,
+                          color: AppColors.brandBlue,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -609,7 +646,7 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isWin ? AppColors.brandGreen : AppColors.error,
+                      backgroundColor: isWin ? AppColors.brandBlue : AppColors.error,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       elevation: 0,
@@ -679,11 +716,19 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
         : 'USER';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070E1A),
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Column(
+      backgroundColor: AppColors.darkBg,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF020406), Color(0xFF080C14)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Column(
               children: [
                 // ── Live Match Header ──────────────────────────────────────────
                 Padding(
@@ -724,9 +769,15 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                   margin: const EdgeInsets.symmetric(horizontal: 16),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F223D),
+                    color: const Color(0xFF0C131D).withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                    border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.22), width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.brandBlue.withValues(alpha: 0.06),
+                        blurRadius: 16,
+                      ),
+                    ],
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -744,7 +795,7 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                       Text(
                         '${gameState.currentScoreUser}',
                         style: AppTextStyles.displayMedium.copyWith(
-                          color: AppColors.brandGreen,
+                          color: AppColors.brandBlue,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -781,9 +832,15 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1B4D22),
+                      color: const Color(0xFF040A12),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.15), width: 3),
+                      border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.25), width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.brandBlue.withValues(alpha: 0.08),
+                          blurRadius: 20,
+                        ),
+                      ],
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(21),
@@ -845,7 +902,7 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                             decoration: BoxDecoration(
-                                              color: isGoal ? AppColors.brandGreen : Colors.white10,
+                                              color: isGoal ? AppColors.brandBlue : Colors.white10,
                                               borderRadius: BorderRadius.circular(6),
                                             ),
                                             child: Text(
@@ -861,7 +918,7 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                                             child: Text(
                                               ev.text,
                                               style: AppTextStyles.bodyMedium.copyWith(
-                                                color: isGoal ? AppColors.brandGreen : Colors.white,
+                                                color: isGoal ? AppColors.brandBlue : Colors.white,
                                                 fontWeight: isGoal ? FontWeight.bold : FontWeight.normal,
                                               ),
                                             ),
@@ -907,12 +964,12 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.6), width: 1.5),
+                      border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.6), width: 1.5),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.campaign, color: AppColors.brandGreen),
+                        const Icon(Icons.campaign, color: AppColors.brandBlue),
                         const SizedBox(width: 10),
                         Text(
                           'Coach shout: $_shoutMessage',
@@ -946,7 +1003,7 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const CircularProgressIndicator(color: AppColors.brandGreen),
+                        const CircularProgressIndicator(color: AppColors.brandBlue),
                         const SizedBox(height: 16),
                         Text(
                           'Final Whistle! Crunching match statistics...',
@@ -963,6 +1020,7 @@ class _MatchSimulationOverlayState extends ConsumerState<_MatchSimulationOverlay
           ],
         ),
       ),
+     ),
     );
   }
 
@@ -1015,22 +1073,33 @@ class _TacticalFieldPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Grass color stripes
+    // Digital field background stripes
     final stripePaint = Paint();
     for (int i = 0; i < 10; i++) {
       stripePaint.color = i.isEven
-          ? const Color(0xFF1E5622).withValues(alpha: 0.9)
-          : const Color(0xFF236528).withValues(alpha: 0.9);
+          ? const Color(0xFF040A12).withValues(alpha: 0.95)
+          : const Color(0xFF081220).withValues(alpha: 0.95);
       canvas.drawRect(
         Rect.fromLTWH(0, h / 10 * i, w, h / 10 + 1),
         stripePaint,
       );
     }
 
-    final linePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.4)
+    // Grid lines for high-tech cyber style
+    final gridPaint = Paint()
+      ..color = AppColors.brandBlue.withValues(alpha: 0.12)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+      ..strokeWidth = 1.0;
+    
+    // Draw vertical tech lines
+    for (int i = 1; i < 5; i++) {
+      canvas.drawLine(Offset(w / 5 * i, 0), Offset(w / 5 * i, h), gridPaint);
+    }
+
+    final linePaint = Paint()
+      ..color = AppColors.brandBlue.withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
 
     // Center circle & line
     canvas.drawLine(Offset(w / 2, 0), Offset(w / 2, h), linePaint);
@@ -1040,42 +1109,54 @@ class _TacticalFieldPainter extends CustomPainter {
     canvas.drawRect(Rect.fromLTWH(0, h * 0.25, w * 0.1, h * 0.5), linePaint);
     canvas.drawRect(Rect.fromLTWH(w * 0.9, h * 0.25, w * 0.1, h * 0.5), linePaint);
 
-    // User players (green dots)
-    final greenPaint = Paint()
-      ..color = AppColors.brandGreen
+    // User players (neon cyan dots)
+    final cyanPaint = Paint()
+      ..color = AppColors.brandBlue
       ..style = PaintingStyle.fill;
     final dotStrokePaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
+    
+    final cyanGlow = Paint()
+      ..color = AppColors.brandBlue.withValues(alpha: 0.35)
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
 
     for (var dot in userDots) {
       final pos = Offset(dot.dx / 100 * w, dot.dy / 100 * h);
-      canvas.drawCircle(pos, 8.0, greenPaint);
+      canvas.drawCircle(pos, 11.0, cyanGlow);
+      canvas.drawCircle(pos, 8.0, cyanPaint);
       canvas.drawCircle(pos, 8.0, dotStrokePaint);
     }
 
-    // AI players (red dots)
+    // AI players (neon red dots)
     final redPaint = Paint()
       ..color = Colors.redAccent
       ..style = PaintingStyle.fill;
+    final redGlow = Paint()
+      ..color = Colors.redAccent.withValues(alpha: 0.35)
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
 
     for (var dot in aiDots) {
       final pos = Offset(dot.dx / 100 * w, dot.dy / 100 * h);
+      canvas.drawCircle(pos, 11.0, redGlow);
       canvas.drawCircle(pos, 8.0, redPaint);
       canvas.drawCircle(pos, 8.0, dotStrokePaint);
     }
 
-    // The Ball (white dot with black soccer details)
+    // The Ball (glowing energy source)
     final ballPaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.fill;
-    final ballShadow = Paint()
-      ..color = Colors.black45
-      ..style = PaintingStyle.fill;
+    final ballGlow = Paint()
+      ..color = AppColors.brandBlue.withValues(alpha: 0.8)
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
 
     final ballPos = Offset(ballOffset.dx / 100 * w, ballOffset.dy / 100 * h);
-    canvas.drawCircle(ballPos + const Offset(1, 1), 6.0, ballShadow);
+    canvas.drawCircle(ballPos, 8.0, ballGlow);
     canvas.drawCircle(ballPos, 5.0, ballPaint);
   }
 
@@ -1196,7 +1277,7 @@ class _GoalActionMomentsPanelState extends State<_GoalActionMomentsPanel> {
               Text(
                 title,
                 style: AppTextStyles.titleLarge.copyWith(
-                  color: widget.type == 'DEFEND' ? Colors.orangeAccent : AppColors.brandGreen,
+                  color: widget.type == 'DEFEND' ? Colors.orangeAccent : AppColors.brandBlue,
                   fontWeight: FontWeight.w900,
                   fontSize: 24,
                 ),
@@ -1317,14 +1398,14 @@ class _GoalActionMomentsPanelState extends State<_GoalActionMomentsPanel> {
                                   color: Colors.black87,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: _isGoal == true ? Colors.redAccent : AppColors.brandGreen,
+                                    color: _isGoal == true ? Colors.redAccent : AppColors.brandBlue,
                                     width: 1.5,
                                   ),
                                 ),
                                 child: Text(
                                   _isGoal == true ? '⚽ GOAL!' : '🧤 SAVED!',
                                   style: TextStyle(
-                                    color: _isGoal == true ? Colors.redAccent : AppColors.brandGreen,
+                                    color: _isGoal == true ? Colors.redAccent : AppColors.brandBlue,
                                     fontSize: 32,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 2,
@@ -1366,7 +1447,7 @@ class _GoalActionMomentsPanelState extends State<_GoalActionMomentsPanel> {
                   height: 60,
                   child: Center(
                     child: _isLoading
-                        ? const CircularProgressIndicator(color: AppColors.brandGreen)
+                        ? const CircularProgressIndicator(color: AppColors.brandBlue)
                         : Text(
                             _isGoal == true
                                 ? (widget.type == 'DEFEND' ? 'AI Striker scored!' : 'You scored! 🎉')
@@ -1398,7 +1479,7 @@ class _GoalActionMomentsPanelState extends State<_GoalActionMomentsPanel> {
         onPressed: () => _onDirectionSelected(dir),
         child: Column(
           children: [
-            Icon(icon, size: 24, color: AppColors.brandGreen),
+            Icon(icon, size: 24, color: AppColors.brandBlue),
             const SizedBox(height: 4),
             Text(
               dir,

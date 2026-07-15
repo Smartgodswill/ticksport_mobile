@@ -5,6 +5,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../providers/news_provider.dart';
 import '../widgets/news_card.dart';
 import '../widgets/shimmer_list.dart';
+import '../widgets/auto_scrolling_carousel.dart';
 
 class NewsTab extends ConsumerStatefulWidget {
   const NewsTab({super.key});
@@ -25,14 +26,14 @@ class _NewsTabState extends ConsumerState<NewsTab> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF04190E), const Color(0xFF08090B)]
-              : [const Color(0xFFEBF7F0), const Color(0xFFF4F6F9)],
+              ? [const Color(0xFF041122), const Color(0xFF08090B)]
+              : [const Color(0xFFEBF3F7), const Color(0xFFF4F6F9)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
       ),
       child: RefreshIndicator(
-        color: AppColors.brandGreen,
+        color: AppColors.brandBlue,
         onRefresh: () => ref.read(newsProvider.notifier).refresh(),
         child: Builder(builder: (context) {
           if (newsState.isLoading) return const ShimmerList(count: 5);
@@ -59,7 +60,9 @@ class _NewsTabState extends ConsumerState<NewsTab> {
             return ListView(
               controller: _scrollController,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                children: [
+              children: [
+                const AutoScrollingCarousel(),
+                const SizedBox(height: 16),
                 _buildRefreshBanner(context, isDark),
                 const SizedBox(height: 16),
                 ...List.generate(newsState.items.length, (idx) {
@@ -85,16 +88,21 @@ class _NewsTabState extends ConsumerState<NewsTab> {
             children: [
               _buildStatusHeader(isDark),
               Expanded(
-                child: ListView.separated(
+                child: ListView(
                   controller: _scrollController,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                  itemCount: pageItems.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 16),
-                  itemBuilder: (_, idx) {
-                    return NewsCard(
-                      newsItem: pageItems[idx],
-                    );
-                  },
+                  children: [
+                    const AutoScrollingCarousel(),
+                    const SizedBox(height: 16),
+                    ...List.generate(pageItems.length, (idx) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: NewsCard(
+                          newsItem: pageItems[idx],
+                        ),
+                      );
+                    }),
+                  ],
                 ),
               ),
               _buildPaginationControls(newsState.currentPage, totalPages, isDark),
@@ -110,8 +118,8 @@ class _NewsTabState extends ConsumerState<NewsTab> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF0C2D1C), const Color(0xFF04190E)]
-              : [const Color(0xFFE2F4E9), const Color(0xFFCBEBD7)],
+              ? [const Color(0xFF0C2038), const Color(0xFF041122)]
+              : [const Color(0xFFE2EDF4), const Color(0xFFCBDDF0)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -139,12 +147,12 @@ class _NewsTabState extends ConsumerState<NewsTab> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.brandGreen.withValues(alpha: 0.2),
+                  color: AppColors.brandBlue.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.bolt_rounded,
-                  color: AppColors.brandGreen,
+                  color: AppColors.brandBlue,
                   size: 24,
                 ),
               ),
@@ -172,7 +180,7 @@ class _NewsTabState extends ConsumerState<NewsTab> {
           ElevatedButton.icon(
             onPressed: () => ref.read(newsProvider.notifier).refresh(),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandGreen,
+              backgroundColor: AppColors.brandBlue,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -220,7 +228,7 @@ class _NewsTabState extends ConsumerState<NewsTab> {
                 : null,
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
             style: IconButton.styleFrom(
-              foregroundColor: AppColors.brandGreen,
+              foregroundColor: AppColors.brandBlue,
               disabledForegroundColor: Colors.grey.withValues(alpha: 0.5),
             ),
           ),
@@ -237,7 +245,7 @@ class _NewsTabState extends ConsumerState<NewsTab> {
                 : null,
             icon: const Icon(Icons.arrow_forward_ios_rounded, size: 18),
             style: IconButton.styleFrom(
-              foregroundColor: AppColors.brandGreen,
+              foregroundColor: AppColors.brandBlue,
               disabledForegroundColor: Colors.grey.withValues(alpha: 0.5),
             ),
           ),
@@ -267,7 +275,7 @@ class _NewsTabState extends ConsumerState<NewsTab> {
                 width: 8,
                 height: 8,
                 decoration: const BoxDecoration(
-                  color: AppColors.brandGreen,
+                  color: AppColors.brandBlue,
                   shape: BoxShape.circle,
                 ),
               ),

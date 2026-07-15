@@ -70,24 +70,70 @@ class _SplashPageState extends State<SplashPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.darkBg,
-      body: Center(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            return Opacity(
-              opacity: _opacityAnim.value,
-              child: Transform.scale(
-                scale: _scaleAnim.value * _glowAnim.value,
-                child: child,
-              ),
-            );
-          },
-          child: Image.asset(
-            'assets/images/png/applogo.png',
-            width: 140,
-            height: 140,
-            fit: BoxFit.contain,
+      body: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.darkBg,
+          image: DecorationImage(
+            image: AssetImage('assets/images/png/introimage.png'),
+            fit: BoxFit.cover,
+            opacity: 0.08,
           ),
+        ),
+        child: Stack(
+          children: [
+            Center(
+              child: Container(
+                width: 350,
+                height: 350,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.brandBlue.withValues(alpha: 0.15),
+                      AppColors.brandBlue.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Center(
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  return Opacity(
+                    opacity: _opacityAnim.value,
+                    child: Transform.scale(
+                      scale: _scaleAnim.value * _glowAnim.value,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.brandBlue.withValues(
+                                alpha: 0.28 * _opacityAnim.value,
+                              ),
+                              blurRadius: 48,
+                              spreadRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: child,
+                      ),
+                    ),
+                  );
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(32),
+                  child: Image.asset(
+                    'assets/images/png/applogo.png',
+                    width: 145,
+                    height: 145,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

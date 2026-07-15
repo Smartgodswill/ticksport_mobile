@@ -13,6 +13,8 @@ import '../../../../core/theme/app_radius.dart';
 import '../providers/matches_provider.dart';
 import '../widgets/team_logo.dart';
 import '../widgets/watch_live_unavailable_bottom_sheet.dart';
+import 'premium_live_match_screen.dart';
+import '../../data/datasources/matches_datasource.dart';
 import '../../domain/entities/match_entity.dart';
 import 'package:ticksport/features/predictions/presentation/pages/place_stake_page.dart';
 
@@ -75,7 +77,7 @@ class MatchDetailPage extends ConsumerWidget {
     return matchAsync.when(
       loading: () => const Scaffold(
         body: Center(
-          child: CircularProgressIndicator(color: AppColors.brandGreen),
+          child: CircularProgressIndicator(color: AppColors.brandBlue),
         ),
       ),
       error: (e, s) {
@@ -116,15 +118,15 @@ class _LockedDetailPage extends StatelessWidget {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.brandGreenSurface,
+                  color: AppColors.brandBlueSurface,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColors.brandGreen.withValues(alpha: 0.3),
+                    color: AppColors.brandBlue.withValues(alpha: 0.3),
                   ),
                 ),
                 child: const Icon(
                   Icons.lock_rounded,
-                  color: AppColors.brandGreen,
+                  color: AppColors.brandBlue,
                   size: 32,
                 ),
               ),
@@ -218,12 +220,12 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: AppColors.brandGreen.withValues(alpha: 0.12),
+                    color: AppColors.brandBlue.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.sports_soccer_rounded,
-                    color: AppColors.brandGreen,
+                    color: AppColors.brandBlue,
                     size: 32,
                   ),
                 ),
@@ -250,7 +252,7 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(context),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.brandGreen,
+                      backgroundColor: AppColors.brandBlue,
                       foregroundColor: AppColors.black,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -269,8 +271,48 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
     );
   }
 
-  void _handleWatchLive(BuildContext context) {
-    WatchLiveUnavailableBottomSheet.show(context);
+  void _handleWatchLive(BuildContext context) async {
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(
+          color: AppColors.brandBlue,
+        ),
+      ),
+    );
+
+    try {
+      final matchesDatasource = ref.read(matchesDatasourceProvider);
+      final result = await matchesDatasource.watchMatch(widget.match.id.toString());
+      if (context.mounted) {
+        Navigator.pop(context); // Close loading indicator
+      }
+
+      if (result.status == 'available' && result.streamUrl != null && result.streamUrl!.isNotEmpty) {
+        if (context.mounted) {
+            Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => PremiumLiveMatchScreen(
+                matchStreamUrl: result.streamUrl,
+                matchTitle: '${widget.match.homeTeamName} vs ${widget.match.awayTeamName}',
+                matchId: widget.match.id.toString(),
+              ),
+            ),
+          );
+        }
+      } else {
+        if (context.mounted) {
+          WatchLiveUnavailableBottomSheet.show(context);
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.pop(context); // Close loading indicator
+        WatchLiveUnavailableBottomSheet.show(context);
+      }
+    }
   }
 
   @override
@@ -308,7 +350,7 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: CircularProgressIndicator(
-                      color: AppColors.brandGreen,
+                      color: AppColors.brandBlue,
                     ),
                   ),
                 ),
@@ -323,7 +365,7 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
                           children: [
                             const Icon(
                               Icons.play_circle_fill_rounded,
-                              color: AppColors.brandGreen,
+                              color: AppColors.brandBlue,
                               size: 22,
                             ),
                             const SizedBox(width: 8),
@@ -421,7 +463,7 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
                                   'HH:mm',
                                 ).format(match.kickoffTime.toLocal()),
                                 style: AppTextStyles.headlineMedium.copyWith(
-                                  color: AppColors.brandGreen,
+                                  color: AppColors.brandBlue,
                                 ),
                               ),
                       ),
@@ -639,10 +681,10 @@ class _OddsRow extends StatelessWidget {
               margin: EdgeInsets.only(right: isLast ? 0 : 8),
               padding: const EdgeInsets.symmetric(vertical: 12),
               decoration: BoxDecoration(
-                color: AppColors.brandGreenSurface,
+                color: AppColors.brandBlueSurface,
                 borderRadius: AppRadius.mdAll,
                 border: Border.all(
-                  color: AppColors.brandGreen.withValues(alpha: 0.25),
+                  color: AppColors.brandBlue.withValues(alpha: 0.25),
                 ),
               ),
               child: Column(
@@ -710,7 +752,7 @@ class _BroadcastSection extends StatelessWidget {
             (channel) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: AppColors.brandGreenSurface,
+                color: AppColors.brandBlueSurface,
                 borderRadius: AppRadius.mdAll,
               ),
               child: Text(
@@ -913,7 +955,7 @@ class _LiveStatsLineupsSection extends StatelessWidget {
 
     if (type == 'goal') {
       iconData = Icons.sports_soccer;
-      iconColor = AppColors.brandGreen;
+      iconColor = AppColors.brandBlue;
       titleText = 'GOAL!';
       subtitleText = playerName;
       if (assistName != null && assistName.isNotEmpty) {
@@ -959,7 +1001,7 @@ class _LiveStatsLineupsSection extends StatelessWidget {
             child: Text(
               timeStr,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.brandGreen,
+                color: AppColors.brandBlue,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1146,7 +1188,7 @@ class _MatchStatTile extends StatelessWidget {
                 child: Container(
                   height: 8,
                   decoration: BoxDecoration(
-                    color: AppColors.brandGreen,
+                    color: AppColors.brandBlue,
                     borderRadius: BorderRadius.horizontal(
                       left: Radius.circular(4),
                       right: Radius.circular(homeFraction == 1 ? 4 : 0),
@@ -1252,9 +1294,9 @@ class _LineupCard extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppColors.brandGreen.withValues(alpha: 0.2),
+        color: AppColors.brandBlue.withValues(alpha: 0.2),
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.4), width: 1),
+        border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.4), width: 1),
       ),
       alignment: Alignment.center,
       child: Text(
@@ -1342,7 +1384,7 @@ class _LineupCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.65),
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.2), width: 0.5),
+                        border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.2), width: 0.5),
                       ),
                       child: Text(
                         _shortenPlayerName(player.name),
@@ -1367,9 +1409,9 @@ class _LineupCard extends StatelessWidget {
           height: pitchHeight,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: const Color(0xFF032612),
+            color: const Color(0xFF03162C),
             borderRadius: AppRadius.mdAll,
-            border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.2)),
+            border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.2)),
           ),
           child: Stack(
             children: [
@@ -1400,7 +1442,7 @@ class _LineupCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF001208) : const Color(0xFF003016),
                 borderRadius: AppRadius.mdAll,
-                border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.3)),
+                border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.3)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1445,7 +1487,7 @@ class _LineupCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.brandGreenSurface,
+        color: AppColors.brandBlueSurface,
         borderRadius: AppRadius.lgAll,
         border: Border.all(color: borderColor),
       ),

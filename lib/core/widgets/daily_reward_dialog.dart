@@ -60,7 +60,7 @@ class _DailyRewardDialogState extends State<DailyRewardDialog>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final title = widget.isNewUser ? 'Welcome to TickSport!' : 'Daily Login Reward';
+    final title = widget.isNewUser ? 'Welcome to Predict!' : 'Daily Login Reward';
     final subtitle = widget.isNewUser
         ? "You've earned ${widget.coinsAwarded} welcome coins to get started!"
         : '+${widget.coinsAwarded} coins added to your balance!';
@@ -80,12 +80,12 @@ class _DailyRewardDialogState extends State<DailyRewardDialog>
                   : Colors.white,
               borderRadius: AppRadius.xlAll,
               border: Border.all(
-                color: AppColors.brandGreen.withValues(alpha: 0.35),
+                color: AppColors.brandBlue.withValues(alpha: 0.35),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.brandGreen.withValues(alpha: 0.18),
+                  color: AppColors.brandBlue.withValues(alpha: 0.18),
                   blurRadius: 32,
                   spreadRadius: 2,
                 ),
@@ -100,14 +100,14 @@ class _DailyRewardDialogState extends State<DailyRewardDialog>
                   height: 80,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.brandGreenSurface,
+                    color: AppColors.brandBlueSurface,
                     border: Border.all(
-                      color: AppColors.brandGreen.withValues(alpha: 0.5),
+                      color: AppColors.brandBlue.withValues(alpha: 0.5),
                       width: 2,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.brandGreen.withValues(alpha: 0.3),
+                        color: AppColors.brandBlue.withValues(alpha: 0.3),
                         blurRadius: 20,
                         spreadRadius: 4,
                       ),
@@ -115,7 +115,7 @@ class _DailyRewardDialogState extends State<DailyRewardDialog>
                   ),
                   child: const Icon(
                     Icons.toll_rounded,
-                    color: AppColors.brandGreen,
+                    color: AppColors.brandBlue,
                     size: 42,
                   ),
                 ),
@@ -126,7 +126,7 @@ class _DailyRewardDialogState extends State<DailyRewardDialog>
                   padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.x4, vertical: AppSpacing.x2),
                   decoration: BoxDecoration(
-                    color: AppColors.brandGreen,
+                    color: AppColors.brandBlue,
                     borderRadius: AppRadius.pillAll,
                   ),
                   child: Text(

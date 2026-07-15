@@ -31,11 +31,11 @@ abstract final class AppTheme {
 
     final colorScheme = ColorScheme(
       brightness: isDark ? Brightness.dark : Brightness.light,
-      primary: AppColors.brandGreen,
+      primary: AppColors.brandBlue,
       onPrimary: AppColors.black,
-      primaryContainer: AppColors.brandGreenSurface,
-      onPrimaryContainer: AppColors.brandGreenLight,
-      secondary: AppColors.brandGreenLight,
+      primaryContainer: AppColors.brandBlueSurface,
+      onPrimaryContainer: AppColors.brandBlueLight,
+      secondary: AppColors.brandBlueLight,
       onSecondary: AppColors.black,
       secondaryContainer: isDark ? AppColors.darkElevated : AppColors.lightElevated,
       onSecondaryContainer: textPrimary,
@@ -56,8 +56,8 @@ abstract final class AppTheme {
       scrim: AppColors.black,
       inverseSurface: isDark ? AppColors.lightSurface : AppColors.darkSurface,
       onInverseSurface: isDark ? AppColors.lightTextPrimary : AppColors.darkTextPrimary,
-      inversePrimary: AppColors.brandGreenDark,
-      surfaceTint: AppColors.brandGreen.withValues(alpha: 0.05),
+      inversePrimary: AppColors.brandBlueDark,
+      surfaceTint: AppColors.brandBlue.withValues(alpha: 0.05),
     );
 
     return ThemeData(
@@ -103,7 +103,7 @@ abstract final class AppTheme {
       // ─── Bottom Navigation ───────────────────────────────────────────────────
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: surface,
-        selectedItemColor: AppColors.brandGreen,
+        selectedItemColor: AppColors.brandBlue,
         unselectedItemColor: textSecondary,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
@@ -113,16 +113,16 @@ abstract final class AppTheme {
 
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        indicatorColor: AppColors.brandGreen.withValues(alpha: 0.15),
+        indicatorColor: AppColors.brandBlue.withValues(alpha: 0.15),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: AppColors.brandGreen, size: 24);
+            return IconThemeData(color: AppColors.brandBlue, size: 24);
           }
           return IconThemeData(color: textSecondary, size: 24);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppTextStyles.labelSmall.copyWith(color: AppColors.brandGreen);
+            return AppTextStyles.labelSmall.copyWith(color: AppColors.brandBlue);
           }
           return AppTextStyles.labelSmall.copyWith(color: textSecondary);
         }),
@@ -145,22 +145,28 @@ abstract final class AppTheme {
       // ─── Elevated Button (Primary CTA) ──────────────────────────────────────
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.brandGreen,
+          backgroundColor: AppColors.brandBlue,
           foregroundColor: AppColors.black,
           disabledBackgroundColor: overlay,
           disabledForegroundColor: textDisabled,
           elevation: 0,
+          shadowColor: isDark ? AppColors.brandBlue.withValues(alpha: 0.35) : Colors.black26,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
           textStyle: AppTextStyles.buttonLarge,
+        ).copyWith(
+          elevation: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.pressed)) return 2;
+            return 0;
+          }),
         ),
       ),
 
       // ─── Outlined Button ────────────────────────────────────────────────────
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.brandGreen,
-          side: const BorderSide(color: AppColors.brandGreen, width: 1.5),
+          foregroundColor: AppColors.brandBlue,
+          side: const BorderSide(color: AppColors.brandBlue, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
           textStyle: AppTextStyles.buttonLarge,
@@ -170,7 +176,7 @@ abstract final class AppTheme {
       // ─── Text Button ────────────────────────────────────────────────────────
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.brandGreen,
+          foregroundColor: AppColors.brandBlue,
           textStyle: AppTextStyles.buttonMedium,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
@@ -192,7 +198,7 @@ abstract final class AppTheme {
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
-          borderSide: BorderSide(color: AppColors.brandGreen, width: 1.5),
+          borderSide: BorderSide(color: AppColors.brandBlue, width: 1.5),
         ),
         errorBorder: const OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
@@ -212,9 +218,9 @@ abstract final class AppTheme {
       // ─── Chips ──────────────────────────────────────────────────────────────
       chipTheme: ChipThemeData(
         backgroundColor: overlay,
-        selectedColor: AppColors.brandGreenSurface,
+        selectedColor: AppColors.brandBlueSurface,
         labelStyle: AppTextStyles.chip.copyWith(color: textPrimary),
-        secondaryLabelStyle: AppTextStyles.chip.copyWith(color: AppColors.brandGreen),
+        secondaryLabelStyle: AppTextStyles.chip.copyWith(color: AppColors.brandBlue),
         side: BorderSide(color: border, width: 1),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -224,11 +230,11 @@ abstract final class AppTheme {
 
       // ─── Tab Bar ────────────────────────────────────────────────────────────
       tabBarTheme: TabBarThemeData(
-        labelColor: AppColors.brandGreen,
+        labelColor: AppColors.brandBlue,
         unselectedLabelColor: textSecondary,
         labelStyle: AppTextStyles.sportTab,
         unselectedLabelStyle: AppTextStyles.sportTab,
-        indicatorColor: AppColors.brandGreen,
+        indicatorColor: AppColors.brandBlue,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: Colors.transparent,
       ),
@@ -266,7 +272,7 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: elevated,
         contentTextStyle: AppTextStyles.bodyMedium.copyWith(color: textPrimary),
-        actionTextColor: AppColors.brandGreen,
+        actionTextColor: AppColors.brandBlue,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
         behavior: SnackBarBehavior.floating,
         elevation: 4,
@@ -279,7 +285,7 @@ abstract final class AppTheme {
           return textSecondary;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.brandGreen;
+          if (states.contains(WidgetState.selected)) return AppColors.brandBlue;
           return overlay;
         }),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
@@ -287,17 +293,17 @@ abstract final class AppTheme {
 
       // ─── Slider ─────────────────────────────────────────────────────────────
       sliderTheme: SliderThemeData(
-        activeTrackColor: AppColors.brandGreen,
+        activeTrackColor: AppColors.brandBlue,
         inactiveTrackColor: overlay,
-        thumbColor: AppColors.brandGreen,
-        overlayColor: AppColors.brandGreen.withValues(alpha: 0.15),
-        valueIndicatorColor: AppColors.brandGreen,
+        thumbColor: AppColors.brandBlue,
+        overlayColor: AppColors.brandBlue.withValues(alpha: 0.15),
+        valueIndicatorColor: AppColors.brandBlue,
         valueIndicatorTextStyle: AppTextStyles.labelMedium.copyWith(color: AppColors.black),
       ),
 
       // ─── Progress Indicator ─────────────────────────────────────────────────
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.brandGreen,
+        color: AppColors.brandBlue,
         linearTrackColor: Colors.transparent,
         circularTrackColor: Colors.transparent,
       ),
@@ -313,7 +319,7 @@ abstract final class AppTheme {
 
       // ─── Icon ───────────────────────────────────────────────────────────────
       iconTheme: IconThemeData(color: textPrimary, size: 24),
-      primaryIconTheme: const IconThemeData(color: AppColors.brandGreen, size: 24),
+      primaryIconTheme: const IconThemeData(color: AppColors.brandBlue, size: 24),
     );
   }
 }

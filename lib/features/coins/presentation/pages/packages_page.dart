@@ -37,7 +37,7 @@ class _PackagesPageState extends ConsumerState<PackagesPage> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(res.data['message'] ?? 'Simulated Purchase Verified!'),
-          backgroundColor: AppColors.brandGreen,
+          backgroundColor: AppColors.brandBlue,
         ));
         ref.read(userStatusProvider.notifier).refresh();
       } else {
@@ -87,7 +87,7 @@ class _PackagesPageState extends ConsumerState<PackagesPage> {
       if (next.status == IapStatus.success) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(next.successMessage ?? 'Coins added!'),
-          backgroundColor: AppColors.brandGreen,
+          backgroundColor: AppColors.brandBlue,
         ));
         ref.read(userStatusProvider.notifier).refresh();
         ref.read(iapNotifierProvider.notifier).reset();
@@ -108,7 +108,7 @@ class _PackagesPageState extends ConsumerState<PackagesPage> {
       appBar: AppBar(title: const Text('Top Up Credits')),
       body: packagesAsync.when(
         loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.brandGreen)),
+            child: CircularProgressIndicator(color: AppColors.brandBlue)),
         error: (_, stack) => Center(
           child: Text('Failed to load packages',
               style: AppTextStyles.bodyMedium.copyWith(color: textSecondary)),
@@ -155,7 +155,7 @@ class _PackagesPageState extends ConsumerState<PackagesPage> {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: AppColors.brandGreen.withValues(alpha: 0.2),
+                                  color: AppColors.brandBlue.withValues(alpha: 0.2),
                                   width: 2,
                                 ),
                               ),
@@ -163,7 +163,7 @@ class _PackagesPageState extends ConsumerState<PackagesPage> {
                                 width: 72,
                                 height: 72,
                                 decoration: BoxDecoration(
-                                  color: AppColors.brandGreen.withValues(alpha: 0.15),
+                                  color: AppColors.brandBlue.withValues(alpha: 0.15),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Padding(
@@ -265,7 +265,7 @@ class _PackagesPageState extends ConsumerState<PackagesPage> {
                               }
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.brandGreen,
+                        backgroundColor: AppColors.brandBlue,
                         foregroundColor: AppColors.black,
                         minimumSize: const Size.fromHeight(56),
                         shape: RoundedRectangleBorder(
@@ -367,11 +367,11 @@ class _PackageRowCard extends StatelessWidget {
     }
 
     final cardBg = selected 
-        ? AppColors.brandGreenSurface 
+        ? AppColors.brandBlueSurface 
         : (isDark ? AppColors.darkSurface : AppColors.lightSurface);
 
     final borderColor = selected
-        ? AppColors.brandGreen
+        ? AppColors.brandBlue
         : (isDark ? AppColors.darkBorder : AppColors.lightBorder);
 
     return GestureDetector(
@@ -396,7 +396,7 @@ class _PackageRowCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected ? AppColors.brandGreen : textSecondary.withValues(alpha: 0.5),
+                  color: selected ? AppColors.brandBlue : textSecondary.withValues(alpha: 0.5),
                   width: 2,
                 ),
               ),
@@ -406,7 +406,7 @@ class _PackageRowCard extends StatelessWidget {
                         width: 12,
                         height: 12,
                         decoration: const BoxDecoration(
-                          color: AppColors.brandGreen,
+                          color: AppColors.brandBlue,
                           shape: BoxShape.circle,
                         ),
                       ),

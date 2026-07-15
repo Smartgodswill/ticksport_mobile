@@ -7,6 +7,7 @@ import '../../../../config/routes/route_names.dart';
 import '../providers/auth_provider.dart';
 import '../providers/auth_state.dart';
 import '_google_auth_button.dart';
+import '../../../../core/widgets/glass_card.dart';
 
 class LoginPage extends ConsumerWidget {
   const LoginPage({super.key});
@@ -32,19 +33,19 @@ class LoginPage extends ConsumerWidget {
       backgroundColor: AppColors.darkBg,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 35),
+          padding: const EdgeInsets.symmetric(vertical: 25),
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight: MediaQuery.of(context).size.height -
                   MediaQuery.of(context).padding.top -
                   MediaQuery.of(context).padding.bottom -
-                  70, // account for vertical padding
+                  50, // account for vertical padding
             ),
             child: IntrinsicHeight(
               child: Column(
                 children: [
                   SizedBox(
-                    height: 0.46.sh,
+                    height: 0.44.sh,
                     width: double.infinity,
                     child: Stack(
                       fit: StackFit.expand,
@@ -52,6 +53,8 @@ class LoginPage extends ConsumerWidget {
                         Image.asset(
                           'assets/images/png/introimage.png',
                           fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
                         ),
                         Container(
                           decoration: const BoxDecoration(
@@ -69,70 +72,76 @@ class LoginPage extends ConsumerWidget {
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          SizedBox(height: 8.h),
-                          RichText(
-                            textAlign: TextAlign.center,
-                            text: TextSpan(
-                              style: TextStyle(
-                                fontSize: 32.sp,
-                                color: AppColors.darkTextPrimary,
-                                fontWeight: FontWeight.bold,
-                                height: 1.2,
-                              ),
-                              children: const [
-                                TextSpan(text: 'Welcome\n'),
-                                TextSpan(
-                                  text: 'back.',
-                                  style: TextStyle(color: AppColors.brandGreen),
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(height: 12.h),
-                          Text(
-                            'Your predictions are waiting.\nSign in to pick up where you left off.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              color: AppColors.darkTextSecondary,
-                              height: 1.6,
-                            ),
-                          ),
-                          const Spacer(),
-                          GoogleAuthButton(
-                            label: 'Sign in with Google',
-                            isLoading: isLoading,
-                            onPressed: () => ref
-                                .read(authNotifierProvider.notifier)
-                                .signInWithGoogle(),
-                          ),
-                          SizedBox(height: 16.h),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                      child: GlassCard(
+                        accentBorderColor: AppColors.brandBlue.withValues(alpha: 0.15),
+                        child: Padding(
+                          padding: EdgeInsets.all(22.w),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
+                              SizedBox(height: 8.h),
+                              RichText(
+                                textAlign: TextAlign.center,
+                                text: TextSpan(
+                                  style: TextStyle(
+                                    fontSize: 28.sp,
+                                    color: AppColors.darkTextPrimary,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.2,
+                                  ),
+                                  children: const [
+                                    TextSpan(text: 'Welcome '),
+                                    TextSpan(
+                                      text: 'back.',
+                                      style: TextStyle(color: AppColors.brandBlue),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(height: 12.h),
                               Text(
-                                "Don't have an account? ",
+                                'Your predictions are waiting.\nSign in to pick up where you left off.',
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 13.sp,
                                   color: AppColors.darkTextSecondary,
+                                  height: 1.5,
                                 ),
                               ),
-                              TextButton(
-                                onPressed: isLoading
-                                    ? null
-                                    : () => context.go(RouteNames.register),
-                                child: Text(
-                                  'Sign Up',
-                                  style: TextStyle(fontSize: 13.sp),
-                                ),
+                              const Spacer(),
+                              GoogleAuthButton(
+                                label: 'Sign in with Google',
+                                isLoading: isLoading,
+                                onPressed: () => ref
+                                    .read(authNotifierProvider.notifier)
+                                    .signInWithGoogle(),
                               ),
+                              SizedBox(height: 16.h),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    "Don't have an account? ",
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      color: AppColors.darkTextSecondary,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: isLoading
+                                        ? null
+                                        : () => context.go(RouteNames.register),
+                                    child: Text(
+                                      'Sign Up',
+                                      style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.bold),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: 8.h),
                             ],
                           ),
-                          SizedBox(height: 24.h),
-                        ],
+                        ),
                       ),
                     ),
                   ),

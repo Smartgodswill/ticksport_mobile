@@ -51,7 +51,7 @@ class TsButton extends StatelessWidget {
         TsButtonVariant.primary => ElevatedButton(
             onPressed: isLoading ? null : onPressed,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.brandGreen,
+              backgroundColor: AppColors.brandBlue,
               foregroundColor: AppColors.black,
               disabledBackgroundColor: AppColors.darkOverlay,
             ),

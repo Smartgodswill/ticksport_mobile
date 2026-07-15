@@ -87,7 +87,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('🎉 Ad watched! +5 Spin Coins credited.'),
-            backgroundColor: AppColors.brandGreen,
+            backgroundColor: AppColors.brandBlue,
           ),
         );
       }
@@ -115,7 +115,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('🎉 +$coins Spin Coins added from your wallet!'),
-            backgroundColor: AppColors.brandGreen,
+            backgroundColor: AppColors.brandBlue,
           ),
         );
       }
@@ -283,7 +283,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                               Text(
                                 '$currentCoins/10',
                                 style: AppTextStyles.labelMedium.copyWith(
-                                  color: AppColors.brandGreen,
+                                  color: AppColors.brandBlue,
                                 ),
                               ),
                             ],
@@ -293,7 +293,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
                               value: progressToSpin,
-                              color: AppColors.brandGreen,
+                              color: AppColors.brandBlue,
                               backgroundColor: isDark
                                   ? AppColors.darkBorder
                                   : Colors.grey.shade300,
@@ -319,7 +319,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: hasReachedAdLimit
                             ? (isDark ? AppColors.darkElevated : Colors.grey.shade300)
-                            : AppColors.brandGreen,
+                            : AppColors.brandBlue,
                         foregroundColor: hasReachedAdLimit ? textSecondary : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -423,13 +423,13 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: canAfford
-                                ? AppColors.brandGreen
+                                ? AppColors.brandBlue
                                     .withValues(alpha: 0.5)
                                 : border,
                             width: canAfford ? 1.5 : 1,
                           ),
                           color: canAfford
-                              ? AppColors.brandGreen.withValues(alpha: 0.05)
+                              ? AppColors.brandBlue.withValues(alpha: 0.05)
                               : Colors.transparent,
                         ),
                         child: Row(
@@ -474,7 +474,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: canAfford
-                                    ? AppColors.brandGreen
+                                    ? AppColors.brandBlue
                                     : (isDark
                                         ? AppColors.darkElevated
                                         : Colors.grey.shade200),
@@ -591,7 +591,7 @@ class _AdOverlayState extends State<_AdOverlay> {
                   ),
                   const SizedBox(height: 28),
                   const Text(
-                    'TickSport',
+                    'Predict',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 32,
@@ -613,15 +613,15 @@ class _AdOverlayState extends State<_AdOverlay> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 20, vertical: 10),
                     decoration: BoxDecoration(
-                      color: AppColors.brandGreen.withValues(alpha: 0.2),
+                      color: AppColors.brandBlue.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                          color: AppColors.brandGreen.withValues(alpha: 0.5)),
+                          color: AppColors.brandBlue.withValues(alpha: 0.5)),
                     ),
                     child: const Text(
                       '🎁 Watch to earn 5 Free Spin Coins!',
                       style: TextStyle(
-                        color: AppColors.brandGreen,
+                        color: AppColors.brandBlue,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),

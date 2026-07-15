@@ -7,8 +7,14 @@ import '../../../../core/constants/api_constants.dart';
 import '../models/match_model.dart';
 import '../models/highlight_model.dart';
 import '../models/news_model.dart';
+import '../models/carousel_item_model.dart';
+import '../models/ad_dialog_model.dart';
+import '../models/tournament_model.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../domain/entities/highlight_entity.dart';
+import '../../domain/entities/carousel_item_entity.dart';
+import '../../domain/entities/ad_dialog_entity.dart';
+import '../../domain/entities/tournament_entity.dart';
 
 class MatchesDatasource {
   final Dio _dio;
@@ -134,6 +140,16 @@ class MatchesDatasource {
       );
     }
 
+    if (status == 'available') {
+      return WatchMatchResult(
+        coinsDeducted: (data['coinsDeducted'] as int?) ?? 0,
+        remainingBalance: (data['remainingBalance'] as int?) ?? 0,
+        status: 'available',
+        streamUrl: (data['streamUrl'] ?? data['stream_url'] ?? '') as String,
+        message: (data['message'] ?? '') as String,
+      );
+    }
+
     final matchMap = data['match'] as Map<String, dynamic>? ?? {};
     final detailsMap =
         (matchMap['details'] ?? matchMap) as Map<String, dynamic>;
@@ -169,6 +185,82 @@ class MatchesDatasource {
       widgetHtml: widgetHtml,
     );
   }
+
+  Future<List<CarouselItemEntity>> getCarouselItems() async {
+    final res = await _dio.get('/news/carousel');
+    final list = res.data as List<dynamic>? ?? [];
+    return list
+        .map((e) => CarouselItemModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<List<AdDialogEntity>> getAdDialogs() async {
+    final res = await _dio.get('/news/ad-dialog');
+    final list = res.data as List<dynamic>? ?? [];
+    return list
+        .map((e) => AdDialogModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<List<CarouselItemEntity>> getAdminCarouselItems(String adminToken) async {
+    final res = await _dio.get(
+      '/admin/carousel',
+      options: Options(
+        headers: {
+          'Authorization': 'Bearer $adminToken',
+        },
+      ),
+    );
+    final list = res.data as List<dynamic>? ?? [];
+    return list
+        .map((e) => CarouselItemModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<CarouselItemEntity> createCarouselItem(String adminToken, CarouselItemEntity item) async {
+    final res = await _dio.post(
+      '/admin/carousel',
+      data: CarouselItemModel.toJson(item),
+      options: Options(
+        headers: {
+          'Authorization': 'Bearer $adminToken',
+        },
+      ),
+    );
+    return CarouselItemModel.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  Future<CarouselItemEntity> updateCarouselItem(String adminToken, CarouselItemEntity item) async {
+    final res = await _dio.put(
+      '/admin/carousel/${item.id}',
+      data: CarouselItemModel.toJson(item),
+      options: Options(
+        headers: {
+          'Authorization': 'Bearer $adminToken',
+        },
+      ),
+    );
+    return CarouselItemModel.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  Future<void> deleteCarouselItem(String adminToken, String id) async {
+    await _dio.delete(
+      '/admin/carousel/$id',
+      options: Options(
+        headers: {
+          'Authorization': 'Bearer $adminToken',
+        },
+      ),
+    );
+  }
+
+  Future<List<TournamentEntity>> getTournaments() async {
+    final res = await _dio.get('/news/tournaments');
+    final list = _extractList(res.data);
+    return list
+        .map((e) => TournamentModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
 }
 
 class WatchMatchResult {
@@ -178,6 +270,7 @@ class WatchMatchResult {
   final String? widgetHtml;
   final String? status;
   final String? message;
+  final String? streamUrl;
 
   WatchMatchResult({
     required this.coinsDeducted,
@@ -186,6 +279,7 @@ class WatchMatchResult {
     this.widgetHtml,
     this.status,
     this.message,
+    this.streamUrl,
   });
 }
 

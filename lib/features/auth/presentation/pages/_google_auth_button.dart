@@ -35,7 +35,7 @@ class GoogleAuthButton extends StatelessWidget {
                 height: 22.r,
                 child: const CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: AppColors.brandGreen,
+                  color: AppColors.brandBlue,
                 ),
               )
             : Row(

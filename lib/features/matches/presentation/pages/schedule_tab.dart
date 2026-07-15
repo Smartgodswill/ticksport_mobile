@@ -42,7 +42,7 @@ class _ScheduleTabState extends ConsumerState<ScheduleTab> {
         // Fixtures list
         Expanded(
           child: RefreshIndicator(
-            color: AppColors.brandGreen,
+            color: AppColors.brandBlue,
             onRefresh: () async =>
                 ref.invalidate(fixturesProvider(_selectedDate)),
             child: fixturesAsync.when(

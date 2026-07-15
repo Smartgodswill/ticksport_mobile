@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 import '../../data/datasources/predictions_remote_datasource.dart';
 import '../../data/models/prediction_model.dart';
 import '../../data/models/transaction_model.dart';
@@ -112,6 +113,17 @@ class PlacePredictionNotifier extends StateNotifier<PlacePredictionState> {
 
   PlacePredictionNotifier(this._datasource, this._ref) : super(const PlacePredictionState());
 
+  String _parseError(dynamic e) {
+    if (e is DioException) {
+      if (e.response?.data != null && e.response?.data is Map) {
+        final msg = e.response?.data['message'];
+        if (msg != null) return msg.toString();
+      }
+      return e.message ?? 'Network error occurred';
+    }
+    return e.toString();
+  }
+
   Future<bool> placePrediction({
     required String match,
     required String prediction,
@@ -133,7 +145,7 @@ class PlacePredictionNotifier extends StateNotifier<PlacePredictionState> {
       _ref.read(userStatusProvider.notifier).refresh();
       return true;
     } catch (e) {
-      state = PlacePredictionState(error: e.toString());
+      state = PlacePredictionState(error: _parseError(e));
       return false;
     }
   }

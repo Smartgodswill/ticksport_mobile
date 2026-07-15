@@ -135,7 +135,7 @@ class _SpinHistoryPageState extends ConsumerState<SpinHistoryPage> {
     switch (segment) {
       case r'$5+500coins':
         return (
-          color: AppColors.brandGreen,
+          color: AppColors.brandBlue,
           label: r'Won $5 + 500c',
           icon: Icons.star_rounded,
         );
@@ -196,7 +196,7 @@ class _SpinHistoryPageState extends ConsumerState<SpinHistoryPage> {
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.read(spinHistoryProvider.notifier).refresh(),
-        color: AppColors.brandGreen,
+        color: AppColors.brandBlue,
         child: _buildBody(
           s: s,
           isDark: isDark,
@@ -220,7 +220,7 @@ class _SpinHistoryPageState extends ConsumerState<SpinHistoryPage> {
     // First load
     if (s.isLoading) {
       return const Center(
-        child: CircularProgressIndicator(color: AppColors.brandGreen),
+        child: CircularProgressIndicator(color: AppColors.brandBlue),
       );
     }
 
@@ -249,7 +249,7 @@ class _SpinHistoryPageState extends ConsumerState<SpinHistoryPage> {
               icon: const Icon(Icons.refresh),
               label: const Text('Retry'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.brandGreen,
+                backgroundColor: AppColors.brandBlue,
                 foregroundColor: Colors.white,
               ),
             ),
@@ -297,7 +297,7 @@ class _SpinHistoryPageState extends ConsumerState<SpinHistoryPage> {
                       height: 28,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: AppColors.brandGreen,
+                        color: AppColors.brandBlue,
                       ),
                     )
                   : TextButton(
@@ -305,7 +305,7 @@ class _SpinHistoryPageState extends ConsumerState<SpinHistoryPage> {
                           ref.read(spinHistoryProvider.notifier).loadNextPage(),
                       child: Text(
                         'Load more',
-                        style: TextStyle(color: AppColors.brandGreen),
+                        style: TextStyle(color: AppColors.brandBlue),
                       ),
                     ),
             ),

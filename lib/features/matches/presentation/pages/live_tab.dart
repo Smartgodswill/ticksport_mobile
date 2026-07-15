@@ -17,7 +17,7 @@ class LiveTab extends ConsumerWidget {
     final query = ref.watch(matchSearchQueryProvider).toLowerCase().trim();
 
     return RefreshIndicator(
-      color: AppColors.brandGreen,
+      color: AppColors.brandBlue,
       onRefresh: () => ref.read(liveMatchesProvider.notifier).refresh(),
       child: liveAsync.when(
         loading: () => const ShimmerList(),

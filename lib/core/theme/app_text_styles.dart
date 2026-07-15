@@ -136,7 +136,7 @@ abstract final class AppTextStyles {
     size: 15,
     weight: FontWeight.w700,
     letterSpacing: 0.2,
-    color: AppColors.brandGreen,
+    color: AppColors.brandBlue,
   );
 
   /// Win probability percentage

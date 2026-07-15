@@ -56,7 +56,7 @@ class NewsDetailScreen extends StatelessWidget {
                   color: isDark ? AppColors.darkElevated : AppColors.lightElevated,
                 ),
                 errorWidget: (context, url, error) => Container(
-                  color: AppColors.brandGreenSurface,
+                  color: AppColors.brandBlueSurface,
                 ),
               ),
             )
@@ -67,7 +67,7 @@ class NewsDetailScreen extends StatelessWidget {
               right: 0,
               height: 420,
               child: Container(
-                color: AppColors.brandGreenSurface,
+                color: AppColors.brandBlueSurface,
               ),
             ),
 
@@ -179,7 +179,7 @@ class NewsDetailScreen extends StatelessWidget {
                                 children: [
                                   _buildMetadataBadge('By Sports Desk', textSecondary, isDark),
                                   const SizedBox(width: 8),
-                                  _buildMetadataBadge(newsItem!.source, AppColors.brandGreen, isDark),
+                                  _buildMetadataBadge(newsItem!.source, AppColors.brandBlue, isDark),
                                   const SizedBox(width: 8),
                                   _buildMetadataBadge('👍 $likesCount liked', textSecondary, isDark),
                                 ],
@@ -209,11 +209,11 @@ class NewsDetailScreen extends StatelessWidget {
                                 child: Text(
                                   'View Original Post →',
                                   style: TextStyle(
-                                    color: AppColors.brandGreen,
+                                    color: AppColors.brandBlue,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 15,
                                     decoration: TextDecoration.underline,
-                                    decorationColor: AppColors.brandGreen,
+                                    decorationColor: AppColors.brandBlue,
                                   ),
                                 ),
                               ),
@@ -375,7 +375,7 @@ class NewsDetailScreen extends StatelessWidget {
       icon = Icons.campaign_rounded;
     } else {
       initials = source.substring(0, source.length >= 3 ? 3 : source.length).toUpperCase();
-      bg = AppColors.brandGreenSurface;
+      bg = AppColors.brandBlueSurface;
     }
 
     return Container(

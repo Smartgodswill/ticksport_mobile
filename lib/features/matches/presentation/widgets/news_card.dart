@@ -216,11 +216,11 @@ class _NewsCardContent extends StatelessWidget {
       icon = Icons.campaign_rounded;
     } else if (cleanSource.contains('ticksport') || cleanSource.contains('web')) {
       initials = 'TS';
-      bg = AppColors.brandGreen;
+      bg = AppColors.brandBlue;
       icon = Icons.sports_soccer_rounded;
     } else {
       initials = source.substring(0, source.length >= 3 ? 3 : source.length).toUpperCase();
-      bg = AppColors.brandGreenSurface;
+      bg = AppColors.brandBlueSurface;
     }
 
     return Container(

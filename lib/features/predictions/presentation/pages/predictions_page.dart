@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import 'package:shimmer/shimmer.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/providers/user_status_provider.dart';
 import '../../data/models/transaction_model.dart';
@@ -63,9 +64,9 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.brandGreenSurface,
+                    color: AppColors.brandBlueSurface,
                     borderRadius: AppRadius.pillAll,
-                    border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.3)),
+                    border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -79,7 +80,7 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
                       const SizedBox(width: 4),
                       Text(
                         '${status.coinBalance}',
-                        style: AppTextStyles.labelMedium.copyWith(color: AppColors.brandGreen, fontWeight: FontWeight.bold),
+                        style: AppTextStyles.labelMedium.copyWith(color: AppColors.brandBlue, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -96,7 +97,7 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
           await ref.read(predictionsProvider.notifier).refresh();
           ref.read(userStatusProvider.notifier).refresh();
         },
-        color: AppColors.brandGreen,
+        color: AppColors.brandBlue,
         child: _buildBody(
           s: s,
           textPrimary: textPrimary,
@@ -116,7 +117,7 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
     required Color borderColor,
   }) {
     if (s.isLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.brandGreen));
+      return _buildShimmerLoader(context, Theme.of(context).brightness == Brightness.dark);
     }
 
     if (s.error != null && s.items.isEmpty) {
@@ -151,11 +152,11 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.brandGreenSurface,
+                  color: AppColors.brandBlueSurface,
                   shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.2)),
+                  border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.2)),
                 ),
-                child: const Icon(Icons.history_toggle_off_rounded, color: AppColors.brandGreen, size: 32),
+                child: const Icon(Icons.history_toggle_off_rounded, color: AppColors.brandBlue, size: 32),
               ),
               const SizedBox(height: 20),
               Text(
@@ -188,11 +189,11 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
                   ? const SizedBox(
                       width: 24,
                       height: 24,
-                      child: CircularProgressIndicator(color: AppColors.brandGreen, strokeWidth: 2.5),
+                      child: CircularProgressIndicator(color: AppColors.brandBlue, strokeWidth: 2.5),
                     )
                   : TextButton(
                       onPressed: () => ref.read(predictionsProvider.notifier).loadNextPage(),
-                      child: const Text('Load More', style: TextStyle(color: AppColors.brandGreen)),
+                      child: const Text('Load More', style: TextStyle(color: AppColors.brandBlue)),
                     ),
             ),
           );
@@ -272,13 +273,13 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
 
     if (tx.type == 'STAKE_PREDICTION') {
       icon = Icons.insights_outlined;
-      color = AppColors.brandGreen;
+      color = AppColors.brandBlue;
     } else if (tx.type == 'COIN_PURCHASE') {
       icon = Icons.shopping_bag_rounded;
       color = AppColors.success;
     } else {
       icon = Icons.swap_horiz_rounded;
-      color = AppColors.brandGreen;
+      color = AppColors.brandBlue;
     }
 
     return Icon(icon, color: color, size: 20);
@@ -292,10 +293,10 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
         ? const Color(0xFFC0C0C0)
         : (isCredit
             ? AppColors.success
-            : (tx.type == 'STAKE_PREDICTION' ? AppColors.brandGreen : AppColors.error));
+            : (tx.type == 'STAKE_PREDICTION' ? AppColors.brandBlue : AppColors.error));
     final badgeBg = isSwap
         ? const Color(0xFFC0C0C0).withValues(alpha: 0.1)
-        : (isCredit ? AppColors.brandGreenSurface : AppColors.darkElevated.withValues(alpha: 0.1));
+        : (isCredit ? AppColors.brandBlueSurface : AppColors.darkElevated.withValues(alpha: 0.1));
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -361,7 +362,7 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
               Text('Prediction: ', style: AppTextStyles.bodySmall.copyWith(color: textSecondary)),
               Text(
                 _formatPredictionLabel(predChoice),
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.brandGreen, fontWeight: FontWeight.bold),
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.brandBlue, fontWeight: FontWeight.bold),
               ),
               if (scoreStr.isNotEmpty)
                 Expanded(
@@ -445,5 +446,100 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
       default:
         return pred;
     }
+  }
+
+  Widget _buildShimmerLoader(BuildContext context, bool isDark) {
+    final baseColor = isDark ? const Color(0xFF0F1722) : const Color(0xFFE8ECF2);
+    final highlightColor = isDark ? const Color(0xFF1E2836) : const Color(0xFFF4F6F9);
+
+    return Shimmer.fromColors(
+      baseColor: baseColor,
+      highlightColor: highlightColor,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 116),
+        itemCount: 5,
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: AppRadius.lgAll,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          width: 130,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      width: 58,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: 220,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 100,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    Container(
+                      width: 64,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 }

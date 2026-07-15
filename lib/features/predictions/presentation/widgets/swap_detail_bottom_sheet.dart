@@ -63,11 +63,11 @@ class SwapDetailBottomSheet extends StatelessWidget {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: AppColors.brandGreen.withValues(alpha: 0.1),
+                          color: AppColors.brandBlue.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.2)),
+                          border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.2)),
                         ),
-                        child: const Icon(Icons.swap_horiz_rounded, color: AppColors.brandGreen, size: 28),
+                        child: const Icon(Icons.swap_horiz_rounded, color: AppColors.brandBlue, size: 28),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -98,7 +98,7 @@ class SwapDetailBottomSheet extends StatelessWidget {
                 _buildDetailRow(
                   'Status',
                   transaction.status.toUpperCase(),
-                  AppColors.brandGreen,
+                  AppColors.brandBlue,
                   textSecondary,
                   borderColor,
                   isBoldValue: true,
@@ -116,7 +116,7 @@ class SwapDetailBottomSheet extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.brandGreen, size: 18),
+                      const Icon(Icons.info_outline_rounded, color: AppColors.brandBlue, size: 18),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -195,7 +195,7 @@ class SwapDetailBottomSheet extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_rounded, color: AppColors.brandGreen, size: 20),
+          const Icon(Icons.arrow_forward_rounded, color: AppColors.brandBlue, size: 20),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,

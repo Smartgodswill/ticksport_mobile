@@ -38,13 +38,13 @@ class WorldCupGroupDetailPage extends StatelessWidget {
               padding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.brandGreen.withValues(alpha: 0.15),
+                color: AppColors.brandBlue.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 group.name,
                 style: AppTextStyles.titleMedium.copyWith(
-                  color: AppColors.brandGreen,
+                  color: AppColors.brandBlue,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -333,7 +333,7 @@ class _TeamRow extends StatelessWidget {
             width: barW,
             margin: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: isQualified ? AppColors.brandGreen : Colors.transparent,
+              color: isQualified ? AppColors.brandBlue : Colors.transparent,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -348,7 +348,7 @@ class _TeamRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: isQualified ? AppColors.brandGreen : textSecondary,
+                  color: isQualified ? AppColors.brandBlue : textSecondary,
                 ),
               ),
             ),
@@ -405,7 +405,7 @@ class _TeamRow extends StatelessWidget {
           _Cell(
             team.points.toString(),
             statW,
-            isQualified ? AppColors.brandGreen : textPrimary,
+            isQualified ? AppColors.brandBlue : textPrimary,
             bold: true,
           ),
           const SizedBox(width: 4),
@@ -476,7 +476,7 @@ class _FormDot extends StatelessWidget {
         width: size,
         height: size,
         decoration: const BoxDecoration(
-            color: AppColors.brandGreen, shape: BoxShape.circle),
+            color: AppColors.brandBlue, shape: BoxShape.circle),
         child: Icon(Icons.check_rounded, size: size * 0.7, color: Colors.white),
       );
     }

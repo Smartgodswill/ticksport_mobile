@@ -64,7 +64,7 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
         builder: (_, scrollCtrl) {
           return detailAsync.when(
             loading: () => const Center(
-              child: CircularProgressIndicator(color: AppColors.brandGreen),
+              child: CircularProgressIndicator(color: AppColors.brandBlue),
             ),
             error: (err, stack) => SingleChildScrollView(
               controller: scrollCtrl,
@@ -143,17 +143,17 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
       decoration: BoxDecoration(
         gradient: isDark
             ? const LinearGradient(
-                colors: [Color(0xFF0D251C), Color(0xFF05120E)],
+                colors: [Color(0xFF0A1C30), Color(0xFF050E18)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               )
             : LinearGradient(
-                colors: [AppColors.brandGreen.withValues(alpha: 0.08), Colors.white],
+                colors: [AppColors.brandBlue.withValues(alpha: 0.08), Colors.white],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
         borderRadius: AppRadius.lgAll,
-        border: Border.all(color: AppColors.brandGreen.withValues(alpha: isDark ? 0.3 : 0.2)),
+        border: Border.all(color: AppColors.brandBlue.withValues(alpha: isDark ? 0.3 : 0.2)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -164,7 +164,7 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
               Text(
                 'YOUR PICK',
                 style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.brandGreen,
+                  color: AppColors.brandBlue,
                   letterSpacing: 1.2,
                   fontWeight: FontWeight.bold,
                 ),
@@ -186,7 +186,7 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
                 Text(
                   'STAKED ODDS',
                   style: AppTextStyles.labelSmall.copyWith(
-                    color: AppColors.brandGreen,
+                    color: AppColors.brandBlue,
                     letterSpacing: 1.2,
                     fontWeight: FontWeight.bold,
                   ),
@@ -195,7 +195,7 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
                 Text(
                   '${detail.odds}',
                   style: AppTextStyles.titleLarge.copyWith(
-                    color: AppColors.brandGreen,
+                    color: AppColors.brandBlue,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -487,7 +487,7 @@ class _MatchHeader extends StatelessWidget {
                   Text(
                     '${detail.homeScore} - ${detail.awayScore}',
                     style: AppTextStyles.headlineMedium.copyWith(
-                      color: AppColors.brandGreen,
+                      color: AppColors.brandBlue,
                       fontWeight: FontWeight.w900,
                     ),
                   )
@@ -495,7 +495,7 @@ class _MatchHeader extends StatelessWidget {
                   Text(
                     'VS',
                     style: AppTextStyles.headlineMedium.copyWith(
-                      color: AppColors.brandGreen,
+                      color: AppColors.brandBlue,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -504,13 +504,13 @@ class _MatchHeader extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppColors.brandGreen.withValues(alpha: 0.1),
+                      color: AppColors.brandBlue.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       detail.matchStatus!.toUpperCase(),
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.brandGreen,
+                        color: AppColors.brandBlue,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

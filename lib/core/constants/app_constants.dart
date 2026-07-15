@@ -1,5 +1,5 @@
 abstract final class AppConstants {
-  static const String appName = 'TickSport';
+  static const String appName = 'Predict';
   static const String appVersion = '1.0.0';
 
   // Pagination

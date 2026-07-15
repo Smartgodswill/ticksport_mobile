@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../../../config/routes/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../domain/entities/match_entity.dart';
 import '../../../ai_chat/presentation/widgets/ai_prediction_bottom_sheet.dart';
-import '../../../ai_chat/presentation/providers/ai_predictions_provider.dart';
 import 'team_logo.dart';
 
 class MatchCard extends ConsumerWidget {
@@ -60,21 +57,11 @@ class MatchCard extends ConsumerWidget {
     }
 
     void openPrediction() {
-      showPredictSelectionDialog(
-        context,
-        match,
-        onGraph: () => AiPredictionBottomSheet.show(context, match),
-        onChat: () {
-          ref.read(chatSelectedMatchProvider.notifier).state = match;
-          context.push(RouteNames.aiChat);
-        },
-      );
+      AiPredictionBottomSheet.show(context, match);
     }
-
     final headerColor = isDark
         ? Colors.white.withValues(alpha: 0.10)
         : Colors.white.withValues(alpha: 0.35);
-
     return GestureDetector(
       onTap: onTap,
       child: Padding(
@@ -84,7 +71,6 @@ class MatchCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ── Header ────────────────────────────────────────────────
               Container(
                 padding:
                     const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
@@ -214,7 +200,7 @@ class MatchCard extends ConsumerWidget {
                           Text(
                             bottomText,
                             style: const TextStyle(
-                              color: AppColors.brandGreen,
+                              color: AppColors.brandBlue,
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
@@ -231,7 +217,7 @@ class MatchCard extends ConsumerWidget {
                   height: 1,
                   thickness: 1,
                   color: isDark
-                      ? AppColors.brandGreen.withValues(alpha: 0.15)
+                      ? AppColors.brandBlue.withValues(alpha: 0.15)
                       : Colors.black.withValues(alpha: 0.06),
                   indent: 16,
                   endIndent: 16,
@@ -256,7 +242,7 @@ class MatchCard extends ConsumerWidget {
                         child: _ActionButton(
                           icon: Icons.smart_toy_rounded,
                           label: 'AI Predict',
-                          color: AppColors.brandGreen,
+                          color: AppColors.brandBlue,
                           onTap: openPrediction,
                           isDark: isDark,
                         ),
@@ -359,7 +345,7 @@ class _PulsingDotState extends State<_PulsingDot>
         width: 7,
         height: 7,
         decoration: const BoxDecoration(
-          color: AppColors.brandGreen,
+          color: AppColors.brandBlue,
           shape: BoxShape.circle,
         ),
       ),
@@ -367,193 +353,3 @@ class _PulsingDotState extends State<_PulsingDot>
   }
 }
 
-void showPredictSelectionDialog(
-  BuildContext context,
-  MatchEntity match, {
-  required VoidCallback onGraph,
-  required VoidCallback onChat,
-}) {
-  showGeneralDialog(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Predict Mode',
-    transitionDuration: const Duration(milliseconds: 250),
-    pageBuilder: (context, anim1, anim2) => const SizedBox.shrink(),
-    transitionBuilder: (context, anim, secondAnim, child) {
-      final curve = CurvedAnimation(parent: anim, curve: Curves.easeOutBack);
-      return ScaleTransition(
-        scale: curve,
-        child: Align(
-          alignment: Alignment.center,
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 24),
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFF111318).withValues(alpha: 0.96)
-                    : Colors.white.withValues(alpha: 0.96),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.06),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Icon
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: AppColors.brandGreen.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.smart_toy_rounded,
-                      color: AppColors.brandGreen,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Title
-                  Text(
-                    'AI Insights Mode',
-                    style: AppTextStyles.headlineMedium.copyWith(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.darkTextPrimary
-                          : AppColors.lightTextPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  // Description
-                  Text(
-                    'Choose how you want to predict ${match.homeTeamName} vs ${match.awayTeamName}',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.lightTextSecondary,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  // Option 1: Predict with Graph
-                  _DialogOptionButton(
-                    icon: Icons.bar_chart_rounded,
-                    title: 'Predict with Graph',
-                    subtitle: 'Visual probabilities & statistical charts',
-                    color: AppColors.info,
-                    onTap: () {
-                      Navigator.pop(context);
-                      onGraph();
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  // Option 2: Predict with Chat
-                  _DialogOptionButton(
-                    icon: Icons.chat_bubble_rounded,
-                    title: 'Predict with Chat',
-                    subtitle: 'Ask questions & discuss match details',
-                    color: AppColors.brandGreen,
-                    onTap: () {
-                      Navigator.pop(context);
-                      onChat();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-class _DialogOptionButton extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _DialogOptionButton({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: isDark ? 0.10 : 0.06),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: color.withValues(alpha: 0.20),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 18),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                      fontSize: 10.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

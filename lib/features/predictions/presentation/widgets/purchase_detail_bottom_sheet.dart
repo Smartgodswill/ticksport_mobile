@@ -150,13 +150,13 @@ class PurchaseDetailBottomSheet extends StatelessWidget {
   }
 
   Widget _buildCoinsReceivedCard(bool isDark) {
-    final surfaceColor = isDark ? const Color(0xFF0D251C) : AppColors.brandGreenSurface;
+    final surfaceColor = isDark ? const Color(0xFF0A1C30) : AppColors.brandBlueSurface;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
         color: surfaceColor,
         borderRadius: AppRadius.lgAll,
-        border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.2)),
+        border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -164,7 +164,7 @@ class PurchaseDetailBottomSheet extends StatelessWidget {
           Text(
             'COINS ADDED',
             style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.brandGreen,
+              color: AppColors.brandBlue,
               letterSpacing: 1.2,
               fontWeight: FontWeight.bold,
             ),

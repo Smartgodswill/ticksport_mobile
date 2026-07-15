@@ -7,7 +7,6 @@ import 'package:ticksport/firebase_options.dart';
 import 'core/services/notification_service.dart';
 import 'config/routes/app_router.dart';
 import 'core/cache/cache_manager.dart';
-import 'core/providers/app_data_provider.dart';
 import 'core/theme/theme_barrel.dart';
 
 // Must be a top-level function and registered before Firebase.initializeApp.
@@ -41,18 +40,16 @@ class TickSportApp extends ConsumerWidget {
   const TickSportApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(appDataProvider.select((s) => s.themeMode));
-
     return ScreenUtilInit(
       designSize: const Size(390, 844),
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (_, child) => MaterialApp.router(
-        title: 'TickSport',
+        title: 'Predict',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        themeMode: themeMode,
+        themeMode: ThemeMode.dark,
         routerConfig: ref.watch(appRouterProvider),
       ),
     );

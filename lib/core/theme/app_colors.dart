@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  // ─── Brand Primary (Green) ──────────────────────────────────────────────────
-  static const Color brandGreen = Color(0xFF00D264);
-  static const Color brandGreenLight = Color(0xFF00FF7A);
-  static const Color brandGreenDark = Color(0xFF009648);
-  static const Color brandGreenSurface = Color(0xFF001F0E);
+  // ─── Brand Primary (Cyber Blue / Cyan) ───────────────────────────────────────
+  static const Color brandBlue = Color(0xFF00E5FF);
+  static const Color brandBlueLight = Color(0xFF80FAFF);
+  static const Color brandBlueDark = Color(0xFF00838F);
+  static const Color brandBlueSurface = Color(0xFF001A1D);
 
   // ─── Neutrals ───────────────────────────────────────────────────────────────
   static const Color black = Color(0xFF000000);
   static const Color white = Color(0xFFFFFFFF);
 
   // ─── Dark Theme Backgrounds ─────────────────────────────────────────────────
-  static const Color darkBg = Color(0xFF08090B);
-  static const Color darkSurface = Color(0xFF111318);
-  static const Color darkElevated = Color(0xFF1A1E25);
-  static const Color darkBorder = Color(0xFF252B33);
-  static const Color darkOverlay = Color(0xFF2C333D);
+  static const Color darkBg = Color(0xFF040608);
+  static const Color darkSurface = Color(0xFF0B0F14);
+  static const Color darkElevated = Color(0xFF121820);
+  static const Color darkBorder = Color(0xFF1E2836);
+  static const Color darkOverlay = Color(0xFF263244);
 
   // ─── Light Theme Backgrounds ────────────────────────────────────────────────
   static const Color lightBg = Color(0xFFF4F6F9);
@@ -38,8 +38,8 @@ abstract final class AppColors {
   static const Color lightTextDisabled = Color(0xFFBBC3CF);
 
   // ─── Semantic ───────────────────────────────────────────────────────────────
-  static const Color success = Color(0xFF00D264);
-  static const Color successLight = Color(0xFF00FF7A);
+  static const Color success = Color.fromARGB(255, 0, 81, 210);
+  static const Color successLight = Color.fromARGB(255, 0, 68, 255);
   static const Color error = Color(0xFFFF4757);
   static const Color errorLight = Color(0xFFFF6B7A);
   static const Color warning = Color(0xFFFFB800);
@@ -55,25 +55,25 @@ abstract final class AppColors {
   static const Color soccer = Color(0xFFE53935);
 
   // ─── Win Probability ────────────────────────────────────────────────────────
-  static const Color winHigh = Color(0xFF00D264);
+  static const Color winHigh = Color(0xFF0055FF);
   static const Color winMid = Color(0xFFFFB800);
   static const Color winLow = Color(0xFFFF4757);
 
   // ─── Gradients ──────────────────────────────────────────────────────────────
   static const LinearGradient brandGradient = LinearGradient(
-    colors: [Color(0xFF00D264), Color(0xFF009648)],
+    colors: [Color(0xFF00E5FF), Color(0xFF0072FF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient darkCardGradient = LinearGradient(
-    colors: [Color(0xFF1A1E25), Color(0xFF111318)],
+    colors: [Color(0xFF121820), Color(0xFF0B0F14)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 
-  static const LinearGradient greenOverlayGradient = LinearGradient(
-    colors: [Color(0xFF00D264), Color(0x0000D264)],
+  static const LinearGradient blueOverlayGradient = LinearGradient(
+    colors: [Color(0xFF00E5FF), Color(0x0000E5FF)],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );

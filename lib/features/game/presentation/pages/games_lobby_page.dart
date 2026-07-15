@@ -27,7 +27,7 @@ class _GameEntry {
 const _games = <_GameEntry>[
   _GameEntry(
     id: 'spinner',
-    title: 'TickSport Spinner',
+    title: 'Predict Spinner',
     subtitle: 'Spin the wheel for coins & cash prizes',
     icon: Icons.rotate_right_rounded,
     iconColor: Color(0xFF00D264),
@@ -140,7 +140,7 @@ class GamesLobbyPage extends StatelessWidget {
                           borderRadius: BorderRadius.circular(24),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.brandGreen.withValues(alpha: 0.35),
+                              color: AppColors.brandBlue.withValues(alpha: 0.35),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),
@@ -169,7 +169,7 @@ class GamesLobbyPage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
-                                    'TickSport\nSpinner',
+                                    'Predict\nSpinner',
                                     style: AppTextStyles.titleLarge.copyWith(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w900,
@@ -197,7 +197,7 @@ class GamesLobbyPage extends StatelessWidget {
                                         Text(
                                           'Play Now',
                                           style: AppTextStyles.bodyMedium.copyWith(
-                                            color: AppColors.brandGreenDark,
+                                            color: AppColors.brandBlueDark,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
@@ -205,7 +205,7 @@ class GamesLobbyPage extends StatelessWidget {
                                         Icon(
                                           Icons.arrow_forward_rounded,
                                           size: 18,
-                                          color: AppColors.brandGreenDark,
+                                          color: AppColors.brandBlueDark,
                                         ),
                                       ],
                                     ),
@@ -343,14 +343,14 @@ class GamesLobbyPage extends StatelessWidget {
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                     decoration: BoxDecoration(
                                       color: isAvailable
-                                          ? AppColors.brandGreen.withValues(alpha: 0.15)
+                                          ? AppColors.brandBlue.withValues(alpha: 0.15)
                                           : border.withValues(alpha: 0.5),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
                                       game.badge!,
                                       style: AppTextStyles.labelSmall.copyWith(
-                                        color: isAvailable ? AppColors.brandGreen : textSecondary,
+                                        color: isAvailable ? AppColors.brandBlue : textSecondary,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 10,
                                         letterSpacing: 0.5,
@@ -431,7 +431,7 @@ class GamesLobbyPage extends StatelessWidget {
               height: 50,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandGreen,
+                  backgroundColor: AppColors.brandBlue,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),

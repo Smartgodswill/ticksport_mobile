@@ -26,7 +26,7 @@ class ResultDialog extends StatelessWidget {
     String title;
 
     if (segment == r'$5+500coins' || segment == r'$100+10000coins') {
-      themeColor = AppColors.brandGreen;
+      themeColor = AppColors.brandBlue;
       icon = Icons.emoji_events;
       title = 'JACKPOT!';
     } else if (segment == 'free_spin') {
@@ -104,7 +104,7 @@ class ResultDialog extends StatelessWidget {
                   Text(
                     '+$coinsWon Coins credited!',
                     style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.brandGreen,
+                      color: AppColors.brandBlue,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

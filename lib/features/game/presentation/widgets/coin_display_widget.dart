@@ -89,13 +89,13 @@ class CoinDisplayWidget extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: canSpinFree
-                      ? AppColors.brandGreen.withValues(alpha: 0.15)
+                      ? AppColors.brandBlue.withValues(alpha: 0.15)
                       : AppColors.error.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.rotate_right,
-                  color: canSpinFree ? AppColors.brandGreen : AppColors.error,
+                  color: canSpinFree ? AppColors.brandBlue : AppColors.error,
                   size: 24,
                 ),
               ),
@@ -113,7 +113,7 @@ class CoinDisplayWidget extends StatelessWidget {
                   Text(
                     canSpinFree ? 'Available' : 'Used',
                     style: AppTextStyles.titleMedium.copyWith(
-                      color: canSpinFree ? AppColors.brandGreen : AppColors.error,
+                      color: canSpinFree ? AppColors.brandBlue : AppColors.error,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

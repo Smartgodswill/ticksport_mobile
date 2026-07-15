@@ -97,12 +97,12 @@ class _AvatarPickerSheetState extends ConsumerState<_AvatarPickerSheet> {
                             height: 18,
                             child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.brandGreen),
+                                color: AppColors.brandBlue),
                           )
                         : Text(
                             'Save',
                             style: AppTextStyles.labelLarge.copyWith(
-                              color: AppColors.brandGreen,
+                              color: AppColors.brandBlue,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -118,7 +118,7 @@ class _AvatarPickerSheetState extends ConsumerState<_AvatarPickerSheet> {
               child: avatarsAsync.when(
                 loading: () => const Center(
                   child: CircularProgressIndicator(
-                      color: AppColors.brandGreen),
+                      color: AppColors.brandBlue),
                 ),
                 error: (e, _) => Center(
                   child: Text(
@@ -152,14 +152,14 @@ class _AvatarPickerSheetState extends ConsumerState<_AvatarPickerSheet> {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: isSelected
-                                ? AppColors.brandGreen
+                                ? AppColors.brandBlue
                                 : Colors.transparent,
                             width: 3,
                           ),
                           boxShadow: isSelected
                               ? [
                                   BoxShadow(
-                                    color: AppColors.brandGreen
+                                    color: AppColors.brandBlue
                                         .withValues(alpha: 0.35),
                                     blurRadius: 10,
                                     spreadRadius: 1,
@@ -181,7 +181,7 @@ class _AvatarPickerSheetState extends ConsumerState<_AvatarPickerSheet> {
                                   ? Colors.white.withValues(alpha: 0.06)
                                   : Colors.black.withValues(alpha: 0.05),
                               child: const Icon(Icons.person_rounded,
-                                  color: AppColors.brandGreen),
+                                  color: AppColors.brandBlue),
                             ),
                           ),
                         ),

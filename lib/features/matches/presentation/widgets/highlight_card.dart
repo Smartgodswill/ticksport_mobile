@@ -105,7 +105,7 @@ class _CardContent extends StatelessWidget {
                     Expanded(
                       child: Text(
                         highlight.teamName,
-                        style: AppTextStyles.labelLarge.copyWith(color: AppColors.brandGreen),
+                        style: AppTextStyles.labelLarge.copyWith(color: AppColors.brandBlue),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

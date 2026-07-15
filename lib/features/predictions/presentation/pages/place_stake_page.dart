@@ -131,7 +131,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                       ),
                       Text(
                         'VS',
-                        style: AppTextStyles.titleMedium.copyWith(color: AppColors.brandGreen, fontWeight: FontWeight.w900),
+                        style: AppTextStyles.titleMedium.copyWith(color: AppColors.brandBlue, fontWeight: FontWeight.w900),
                       ),
                       Expanded(
                         child: Column(
@@ -160,12 +160,12 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF0D251C), Color(0xFF05120E)],
+                  colors: [Color(0xFF0A1C30), Color(0xFF050E18)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: AppRadius.lgAll,
-                border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.3)),
+                border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.3)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -175,7 +175,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                     children: [
                       Text(
                         'PREDICTION PICK',
-                        style: AppTextStyles.labelSmall.copyWith(color: AppColors.brandGreen, letterSpacing: 1.2),
+                        style: AppTextStyles.labelSmall.copyWith(color: AppColors.brandBlue, letterSpacing: 1.2),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -189,12 +189,12 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                     children: [
                       Text(
                         'ODDS',
-                        style: AppTextStyles.labelSmall.copyWith(color: AppColors.brandGreen, letterSpacing: 1.2),
+                        style: AppTextStyles.labelSmall.copyWith(color: AppColors.brandBlue, letterSpacing: 1.2),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         '${widget.oddsValue}',
-                        style: AppTextStyles.titleLarge.copyWith(color: AppColors.brandGreen, fontWeight: FontWeight.w900),
+                        style: AppTextStyles.titleLarge.copyWith(color: AppColors.brandBlue, fontWeight: FontWeight.w900),
                       ),
                     ],
                   ),
@@ -257,7 +257,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                 ),
                 focusedBorder: const OutlineInputBorder(
                   borderRadius: BorderRadius.all(Radius.circular(16)),
-                  borderSide: BorderSide(color: AppColors.brandGreen, width: 2),
+                  borderSide: BorderSide(color: AppColors.brandBlue, width: 2),
                 ),
               ),
             ),
@@ -317,7 +317,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                       ),
                       Text(
                         '${_currentStake > 0 ? _currentStake + 20 : 0} Coins',
-                        style: AppTextStyles.titleLarge.copyWith(color: AppColors.brandGreen, fontWeight: FontWeight.bold),
+                        style: AppTextStyles.titleLarge.copyWith(color: AppColors.brandBlue, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -325,7 +325,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.brandGreen, size: 16),
+                      const Icon(Icons.info_outline_rounded, color: AppColors.brandBlue, size: 16),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -345,7 +345,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
               onPressed: placeState.isLoading ? null : _handlePlacePrediction,
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: AppColors.brandGreen,
+                backgroundColor: AppColors.brandBlue,
                 foregroundColor: AppColors.black,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -422,7 +422,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Prediction stake placed successfully!'),
-          backgroundColor: AppColors.brandGreen,
+          backgroundColor: AppColors.brandBlue,
         ),
       );
       Navigator.pop(context); // Go back to match details

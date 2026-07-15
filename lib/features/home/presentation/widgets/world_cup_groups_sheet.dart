@@ -61,7 +61,7 @@ class WorldCupGroupsSheet extends ConsumerWidget {
                     height: 36,
                     errorBuilder: (_, err, stack) => const Icon(
                       Icons.emoji_events_rounded,
-                      color: AppColors.brandGreen,
+                      color: AppColors.brandBlue,
                       size: 28,
                     ),
                   ),
@@ -104,7 +104,7 @@ class WorldCupGroupsSheet extends ConsumerWidget {
             Expanded(
               child: groupsAsync.when(
                 loading: () => const Center(
-                  child: CircularProgressIndicator(color: AppColors.brandGreen),
+                  child: CircularProgressIndicator(color: AppColors.brandBlue),
                 ),
                 error: (e, _) => Center(
                   child: Text(
@@ -182,7 +182,7 @@ class _GroupCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.brandGreen.withValues(alpha: 0.12),
+              color: AppColors.brandBlue.withValues(alpha: 0.12),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
             ),
             child: Row(
@@ -190,7 +190,7 @@ class _GroupCard extends StatelessWidget {
                 Text(
                   group.name,
                   style: AppTextStyles.titleSmall.copyWith(
-                    color: AppColors.brandGreen,
+                    color: AppColors.brandBlue,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -240,7 +240,7 @@ class _GroupCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
               decoration: isQualified
                   ? BoxDecoration(
-                      color: AppColors.brandGreen.withValues(alpha: 0.06),
+                      color: AppColors.brandBlue.withValues(alpha: 0.06),
                       borderRadius: AppRadius.smAll,
                     )
                   : null,
@@ -281,7 +281,7 @@ class _GroupCard extends StatelessWidget {
                   _StatCell('${team.lost}', textSecondary),
                   _StatCell(
                     '${team.points}',
-                    isQualified ? AppColors.brandGreen : textPrimary,
+                    isQualified ? AppColors.brandBlue : textPrimary,
                     bold: true,
                   ),
                 ],

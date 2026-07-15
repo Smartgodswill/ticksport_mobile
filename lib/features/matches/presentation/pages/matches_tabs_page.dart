@@ -109,7 +109,7 @@ class _Tab extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.brandGreen.withValues(alpha: 0.15)
+              ? AppColors.brandBlue.withValues(alpha: 0.15)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
         ),
@@ -117,7 +117,7 @@ class _Tab extends StatelessWidget {
           label,
           style: AppTextStyles.titleSmall.copyWith(
             color: selected
-                ? AppColors.brandGreen
+                ? AppColors.brandBlue
                 : Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),

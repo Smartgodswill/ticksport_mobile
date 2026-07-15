@@ -27,8 +27,8 @@ class TsCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: AppRadius.lgAll,
-        splashColor: AppColors.brandGreen.withValues(alpha: 0.08),
-        highlightColor: AppColors.brandGreen.withValues(alpha: 0.04),
+        splashColor: AppColors.brandBlue.withValues(alpha: 0.08),
+        highlightColor: AppColors.brandBlue.withValues(alpha: 0.04),
         child: Container(
           padding: padding ?? const EdgeInsets.all(AppSpacing.cardPadding),
           decoration: showBorder

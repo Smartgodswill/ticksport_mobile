@@ -8,7 +8,6 @@ abstract final class RouteNames {
   // Main shell
   static const String home = '/home';
   static const String predictions = '/predictions';
-  static const String aiChat = '/ai-chat';
   static const String matches = '/matches';
   static const String matchDetail = '/matches/:id';
   static const String game = '/game';
@@ -19,6 +18,7 @@ abstract final class RouteNames {
 
   // News
   static const String newsDetail = '/news/detail';
+  static const String tournaments = '/tournaments';
 
   // Profile & Settings
   static const String profile = '/profile';

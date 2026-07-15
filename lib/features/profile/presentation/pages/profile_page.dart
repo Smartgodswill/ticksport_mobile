@@ -42,7 +42,7 @@ class ProfilePage extends ConsumerWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: AppColors.brandGreen.withValues(alpha: 0.5),
+                        color: AppColors.brandBlue.withValues(alpha: 0.5),
                         width: 2.5,
                       ),
                     ),
@@ -56,14 +56,14 @@ class ProfilePage extends ConsumerWidget {
                                     ? AppColors.darkElevated
                                     : AppColors.lightElevated,
                                 child: const Icon(Icons.person_rounded,
-                                    color: AppColors.brandGreen, size: 48),
+                                    color: AppColors.brandBlue, size: 48),
                               ),
                               errorWidget: (_, url, err) => Container(
                                 color: isDark
                                     ? AppColors.darkElevated
                                     : AppColors.lightElevated,
                                 child: const Icon(Icons.person_rounded,
-                                    color: AppColors.brandGreen, size: 48),
+                                    color: AppColors.brandBlue, size: 48),
                               ),
                             )
                           : Container(
@@ -71,7 +71,7 @@ class ProfilePage extends ConsumerWidget {
                                   ? AppColors.darkElevated
                                   : AppColors.lightElevated,
                               child: const Icon(Icons.person_rounded,
-                                  color: AppColors.brandGreen, size: 48),
+                                  color: AppColors.brandBlue, size: 48),
                             ),
                     ),
                   ),
@@ -83,7 +83,7 @@ class ProfilePage extends ConsumerWidget {
                       width: 28,
                       height: 28,
                       decoration: const BoxDecoration(
-                        color: AppColors.brandGreen,
+                        color: AppColors.brandBlue,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.edit_rounded,
@@ -183,12 +183,12 @@ class _WalletCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF0F3322), Color(0xFF001F10)],
+          colors: [Color(0xFF0B2240), Color(0xFF051120)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.brandGreen.withValues(alpha: 0.35)),
+        border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,7 +204,7 @@ class _WalletCard extends StatelessWidget {
               ),
               const Icon(
                 Icons.account_balance_wallet_rounded,
-                color: AppColors.brandGreen,
+                color: AppColors.brandBlue,
                 size: 24,
               ),
             ],

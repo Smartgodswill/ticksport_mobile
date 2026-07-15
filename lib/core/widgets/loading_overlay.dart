@@ -8,7 +8,7 @@ class LoadingOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Center(
       child: CircularProgressIndicator(
-        valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandGreen),
+        valueColor: AlwaysStoppedAnimation<Color>(AppColors.brandBlue),
         strokeWidth: 2.5,
       ),
     );

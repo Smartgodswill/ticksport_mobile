@@ -50,16 +50,16 @@ class WatchLiveUnavailableBottomSheet extends StatelessWidget {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: AppColors.brandGreen.withValues(alpha: 0.1),
+                    color: AppColors.brandBlue.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColors.brandGreen.withValues(alpha: 0.2),
+                      color: AppColors.brandBlue.withValues(alpha: 0.2),
                       width: 2,
                     ),
                   ),
                   child: const Icon(
                     Icons.live_tv_rounded, 
-                    color: AppColors.brandGreen, 
+                    color: AppColors.brandBlue, 
                     size: 38,
                   ),
                 ),
@@ -92,7 +92,7 @@ class WatchLiveUnavailableBottomSheet extends StatelessWidget {
               ElevatedButton(
                 onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandGreen,
+                  backgroundColor: AppColors.brandBlue,
                   foregroundColor: isDark ? AppColors.black : AppColors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(

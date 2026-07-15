@@ -353,7 +353,7 @@ class _GamePageState extends ConsumerState<GamePage> {
           SafeArea(
             child: RefreshIndicator(
           onRefresh: () => ref.read(spinProvider.notifier).init(),
-          color: AppColors.brandGreen,
+          color: AppColors.brandBlue,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -470,7 +470,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                         : 'Spin cost: 10 Coins (\$0.10)',
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: balance?.canSpinFree == true
-                          ? AppColors.brandGreen
+                          ? AppColors.brandBlue
                           : textSecondary,
                       fontWeight: FontWeight.bold,
                     ),
@@ -487,7 +487,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                         height: 52,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.brandGreen,
+                            backgroundColor: AppColors.brandBlue,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
@@ -549,7 +549,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                             Text(
                               'See All',
                               style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.brandGreen,
+                                color: AppColors.brandBlue,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -557,7 +557,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                             const Icon(
                               Icons.arrow_forward_ios_rounded,
                               size: 12,
-                              color: AppColors.brandGreen,
+                              color: AppColors.brandBlue,
                             ),
                           ],
                         ),
@@ -605,11 +605,11 @@ class _GamePageState extends ConsumerState<GamePage> {
                       IconData outcomeIcon = Icons.remove;
 
                       if (item.segment == r'$5+500coins') {
-                        outcomeColor = AppColors.brandGreen;
+                        outcomeColor = AppColors.brandBlue;
                         outcomeText = r'Won 500 ($5)';
                         outcomeIcon = Icons.star;
                       } else if (item.segment == r'$100+10000coins') {
-                        outcomeColor = AppColors.brandGreen;
+                        outcomeColor = AppColors.brandBlue;
                         outcomeText = r'Won 10k ($100)';
                         outcomeIcon = Icons.star;
                       } else if (item.segment == 'free_spin') {

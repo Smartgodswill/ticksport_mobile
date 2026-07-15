@@ -72,7 +72,7 @@ class _DateStripState extends State<DateStrip> {
               margin: const EdgeInsets.only(right: 6),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.brandGreen : Colors.transparent,
+                color: isSelected ? AppColors.brandBlue : Colors.transparent,
                 borderRadius: BorderRadius.circular(16),
                 border: isSelected
                     ? null

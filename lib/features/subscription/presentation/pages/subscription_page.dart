@@ -79,7 +79,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       if (next.status == IapStatus.success) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(next.successMessage ?? 'Subscription activated!'),
-          backgroundColor: AppColors.brandGreen,
+          backgroundColor: AppColors.brandBlue,
         ));
         ref.read(iapNotifierProvider.notifier).reset();
         Navigator.of(context).maybePop();
@@ -105,7 +105,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('TickSport Premium')),
+      appBar: AppBar(title: const Text('Predict Premium')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(
@@ -123,7 +123,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                       width: 64,
                       height: 64,
                       decoration: const BoxDecoration(
-                        color: AppColors.brandGreen,
+                        color: AppColors.brandBlue,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -170,12 +170,12 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                           const EdgeInsets.all(AppSpacing.cardPadding),
                       decoration: BoxDecoration(
                         color: selected
-                            ? AppColors.brandGreenSurface
+                            ? AppColors.brandBlueSurface
                             : scheme.surface,
                         borderRadius: AppRadius.lgAll,
                         border: Border.all(
                           color: selected
-                              ? AppColors.brandGreen
+                              ? AppColors.brandBlue
                               : scheme.outline,
                           width: selected ? 2 : 1,
                         ),
@@ -190,11 +190,11 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: selected
-                                  ? AppColors.brandGreen
+                                  ? AppColors.brandBlue
                                   : Colors.transparent,
                               border: Border.all(
                                 color: selected
-                                    ? AppColors.brandGreen
+                                    ? AppColors.brandBlue
                                     : scheme.outline,
                                 width: 2,
                               ),
@@ -215,7 +215,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppColors.brandGreen,
+                                color: AppColors.brandBlue,
                                 borderRadius: AppRadius.pillAll,
                               ),
                               child: Text(
@@ -261,7 +261,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                             child: Row(
                               children: [
                                 const Icon(Icons.check_circle,
-                                    color: AppColors.brandGreen, size: 20),
+                                    color: AppColors.brandBlue, size: 20),
                                 const SizedBox(width: AppSpacing.x3),
                                 Text(f,
                                     style: Theme.of(context)
@@ -280,7 +280,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                 child: Row(
                   children: [
                     const Icon(Icons.verified_user_rounded,
-                        color: AppColors.brandGreen, size: 20),
+                        color: AppColors.brandBlue, size: 20),
                     const SizedBox(width: AppSpacing.x3),
                     Expanded(
                       child: Text(
@@ -324,7 +324,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
                                       .textTheme
                                       .labelSmall
                                       ?.copyWith(
-                                          color: AppColors.brandGreen,
+                                          color: AppColors.brandBlue,
                                           decoration:
                                               TextDecoration.underline)),
                             ),
@@ -337,7 +337,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
               ] else if (isLoading)
                 const Center(
                     child: CircularProgressIndicator(
-                        color: AppColors.brandGreen))
+                        color: AppColors.brandBlue))
               else
                 TsButton(
                     label: 'Subscribe via Play Store',

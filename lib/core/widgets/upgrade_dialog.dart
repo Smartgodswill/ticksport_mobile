@@ -59,14 +59,14 @@ class _UpgradeDialogContent extends StatelessWidget {
                   height: 76,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [AppColors.brandGreen, AppColors.brandGreenDark],
+                      colors: [AppColors.brandBlue, AppColors.brandBlueDark],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.brandGreen.withValues(alpha: 0.4),
+                        color: AppColors.brandBlue.withValues(alpha: 0.4),
                         blurRadius: 24,
                         offset: const Offset(0, 8),
                       ),
@@ -109,7 +109,7 @@ class _UpgradeDialogContent extends StatelessWidget {
                   width: double.infinity,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.brandGreen,
+                      backgroundColor: AppColors.brandBlue,
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(

@@ -359,7 +359,7 @@ class _ResultBody extends StatelessWidget {
           child: Text(
             'AI WIN PREDICTION',
             style: AppTextStyles.chip.copyWith(
-              color: AppColors.brandGreen,
+              color: AppColors.brandBlue,
               letterSpacing: 1.5,
             ),
           ),
@@ -420,7 +420,7 @@ class _ResultBody extends StatelessWidget {
                                 width: 5,
                                 height: 5,
                                 decoration: BoxDecoration(
-                                  color: AppColors.brandGreen,
+                                  color: AppColors.brandBlue,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -564,7 +564,7 @@ class _Section extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 16, color: AppColors.brandGreen),
+            Icon(icon, size: 16, color: AppColors.brandBlue),
             const SizedBox(width: 6),
             Text(
               title,
@@ -671,7 +671,7 @@ class _ErrorView extends StatelessWidget {
                 ? Icons.toll_rounded
                 : Icons.error_outline_rounded,
             size: 48,
-            color: AppColors.brandGreen,
+            color: AppColors.brandBlue,
           ),
           const SizedBox(height: 16),
           Text(

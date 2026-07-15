@@ -67,15 +67,15 @@ class UpgradeBottomSheet extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: AppColors.brandGreenSurface,
+              color: AppColors.brandBlueSurface,
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.brandGreen.withValues(alpha: 0.3),
+                color: AppColors.brandBlue.withValues(alpha: 0.3),
               ),
             ),
             child: const Icon(
               Icons.lock_rounded,
-              color: AppColors.brandGreen,
+              color: AppColors.brandBlue,
               size: 28,
             ),
           ),

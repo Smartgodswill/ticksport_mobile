@@ -9,7 +9,7 @@ abstract final class AppEnv {
   static const bool _isPhysicalDevice = true;
 
   // Your Mac's LAN IP (en0) — run: ipconfig getifaddr en0
-  static const String _hostMachineIp = '10.140.186.196';
+  static const String _hostMachineIp = '192.168.18.2';
 
   static bool get isDev => current == Environment.dev;
   static bool get isProduction => current == Environment.production;
@@ -20,7 +20,7 @@ abstract final class AppEnv {
     }
 
     return Platform.isAndroid
-        ? 'http://10.140.186.196:3000/api/v1'
+        ? 'http://192.168.18.2:3000/api/v1'
         : 'http://localhost:3000/api/v1';
   }
 
