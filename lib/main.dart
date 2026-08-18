@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ticksport/firebase_options.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/ads/ads_service.dart';
 import 'config/routes/app_router.dart';
 import 'core/cache/cache_manager.dart';
 import 'core/theme/theme_barrel.dart';
@@ -22,6 +23,7 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await CacheManager().init();
   final container = ProviderContainer();
+  await container.read(adsServiceProvider).init();
 
   runApp(
     UncontrolledProviderScope(

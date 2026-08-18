@@ -186,6 +186,11 @@ class MatchesDatasource {
     );
   }
 
+  Future<Map<String, dynamic>> getLiveData(String id) async {
+    final res = await _dio.get('/matches/$id/live-data');
+    return res.data as Map<String, dynamic>;
+  }
+
   Future<List<CarouselItemEntity>> getCarouselItems() async {
     final res = await _dio.get('/news/carousel');
     final list = res.data as List<dynamic>? ?? [];

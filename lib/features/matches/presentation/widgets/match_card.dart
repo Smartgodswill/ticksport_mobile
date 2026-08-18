@@ -5,7 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../domain/entities/match_entity.dart';
-import '../../../ai_chat/presentation/widgets/ai_prediction_bottom_sheet.dart';
+import '../../../ai_chat/presentation/pages/ai_chat_page.dart';
 import 'team_logo.dart';
 
 class MatchCard extends ConsumerWidget {
@@ -57,7 +57,11 @@ class MatchCard extends ConsumerWidget {
     }
 
     void openPrediction() {
-      AiPredictionBottomSheet.show(context, match);
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute(
+          builder: (_) => AiChatPage(match: match),
+        ),
+      );
     }
     final headerColor = isDark
         ? Colors.white.withValues(alpha: 0.10)
@@ -199,8 +203,8 @@ class MatchCard extends ConsumerWidget {
                           ],
                           Text(
                             bottomText,
-                            style: const TextStyle(
-                              color: AppColors.brandBlue,
+                            style: TextStyle(
+                              color: isLive ? AppColors.success : AppColors.darkTextPrimary,
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
                             ),
@@ -211,42 +215,114 @@ class MatchCard extends ConsumerWidget {
                   ),
                 ),
 
-              // ── Action row ─────────────────────────────────────────────
+              if (isLive)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                  child: (() {
+                    final pred = match.aiPrediction;
+                    final h = (pred?['homeWin'] as num?)?.toInt() ?? 50;
+                    final d = (pred?['draw'] as num?)?.toInt() ?? 25;
+                    final a = (pred?['awayWin'] as num?)?.toInt() ?? 25;
+                    return Row(
+                      children: [
+                        Text('AI Pick Win %: ', style: TextStyle(color: textSecondary, fontSize: 11)),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: SizedBox(
+                              height: 8,
+                              child: Row(
+                                children: [
+                                  Expanded(flex: h, child: Container(color: AppColors.success)),
+                                  Container(width: 2, color: isDark ? Colors.black : Colors.white),
+                                  Expanded(flex: d, child: Container(color: AppColors.warning)),
+                                  Container(width: 2, color: isDark ? Colors.black : Colors.white),
+                                  Expanded(flex: a, child: Container(color: AppColors.error)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '$h% / $d% / $a%',
+                          style: TextStyle(color: textPrimary, fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    );
+                  })(),
+                ),
+
+              // ── Action column (Spotlight Card Style) ──────────────────
               if (isLive || !isFinished) ...[
                 Divider(
                   height: 1,
                   thickness: 1,
                   color: isDark
-                      ? AppColors.brandBlue.withValues(alpha: 0.15)
+                      ? const Color(0xFF27272A)
                       : Colors.black.withValues(alpha: 0.06),
                   indent: 16,
                   endIndent: 16,
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: Row(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (isLive) ...[
-                        Expanded(
-                          child: _ActionButton(
-                            icon: Icons.live_tv_rounded,
-                            label: 'Watch Live',
-                            color: Colors.grey,
-                            onTap: gatedAction,
-                            isDark: isDark,
+                      // Prominent AI Prediction Insight button (Spotlight Card style)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isDark ? Colors.white : AppColors.brandBlue,
+                            foregroundColor: Colors.black,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Expanded(
-                        child: _ActionButton(
-                          icon: Icons.smart_toy_rounded,
-                          label: 'AI Predict',
-                          color: AppColors.brandBlue,
-                          onTap: openPrediction,
-                          isDark: isDark,
+                          icon: const Icon(Icons.smart_toy_rounded, size: 18, color: Colors.black),
+                          label: const Text(
+                            'Get AI Prediction Insight',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.black,
+                            ),
+                          ),
+                          onPressed: openPrediction,
                         ),
                       ),
+                      if (isLive) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 42,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                              side: BorderSide(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.15)
+                                    : Colors.black.withValues(alpha: 0.15),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            icon: const Icon(Icons.live_tv_rounded, size: 16),
+                            label: const Text(
+                              'Watch Live',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onPressed: gatedAction,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -283,9 +359,9 @@ class _ActionButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: isDark ? 0.13 : 0.08),
+          color: Colors.white.withValues(alpha: isDark ? 0.08 : 0.05),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.28)),
+          border: Border.all(color: const Color(0xFF27272A)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -345,7 +421,7 @@ class _PulsingDotState extends State<_PulsingDot>
         width: 7,
         height: 7,
         decoration: const BoxDecoration(
-          color: AppColors.brandBlue,
+          color: AppColors.success,
           shape: BoxShape.circle,
         ),
       ),

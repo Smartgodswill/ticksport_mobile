@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import '../providers/matches_provider.dart';
 import '../widgets/team_logo.dart';
 import '../widgets/watch_live_unavailable_bottom_sheet.dart';
 import 'premium_live_match_screen.dart';
+import 'live_data_center_screen.dart';
 import '../../data/datasources/matches_datasource.dart';
 import '../../domain/entities/match_entity.dart';
 import 'package:ticksport/features/predictions/presentation/pages/place_stake_page.dart';
@@ -57,13 +59,33 @@ class MatchDetailPage extends ConsumerWidget {
     MatchEntity? seedMatch;
     if (liveMatches != null) {
       for (final m in liveMatches) {
-        if (m.id == matchId) { seedMatch = m; break; }
+        if (m.id == matchId) {
+          seedMatch = m;
+          break;
+        }
       }
     }
 
     final matchAsync = ref.watch(matchDetailProvider(matchId));
     final enrichedMatch = matchAsync.valueOrNull;
-    final displayMatch = enrichedMatch ?? seedMatch;
+    
+    // Merge latest seed match live scores and minute with enriched details
+    MatchEntity? displayMatch;
+    if (enrichedMatch != null) {
+      if (seedMatch != null) {
+        displayMatch = enrichedMatch.copyWith(
+          homeScore: seedMatch.homeScore,
+          awayScore: seedMatch.awayScore,
+          minute: seedMatch.minute,
+          status: seedMatch.status,
+          events: seedMatch.events,
+        );
+      } else {
+        displayMatch = enrichedMatch;
+      }
+    } else {
+      displayMatch = seedMatch;
+    }
 
     // If we have seed data, render immediately and show shimmers for enriched sections
     if (displayMatch != null) {
@@ -74,12 +96,9 @@ class MatchDetailPage extends ConsumerWidget {
     }
 
     // No seed — full loading state until API responds
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return matchAsync.when(
-      loading: () => const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.brandBlue),
-        ),
-      ),
+      loading: () => _MatchDetailFullShimmer(isDark: isDark),
       error: (e, s) {
         final is403 = e is DioException && e.response?.statusCode == 403;
         return Scaffold(
@@ -179,17 +198,50 @@ class _MatchDetailView extends ConsumerStatefulWidget {
 
 class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
   bool _dialogShown = false;
+  Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
     _checkAndShowFinishedDialog();
+
+    // Fetch latest details in the background immediately on enter
+    Future.microtask(() {
+      ref.invalidate(matchDetailProvider(widget.match.id));
+    });
+
+    // Auto-update details periodically if the match is live
+    if (widget.match.status == MatchStatus.live) {
+      _startRefreshTimer();
+    }
+  }
+
+  void _startRefreshTimer() {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) {
+        ref.invalidate(matchDetailProvider(widget.match.id));
+      }
+    });
   }
 
   @override
   void didUpdateWidget(covariant _MatchDetailView oldWidget) {
     super.didUpdateWidget(oldWidget);
     _checkAndShowFinishedDialog();
+
+    // Toggle live refresh timer based on status changes
+    if (widget.match.status == MatchStatus.live && oldWidget.match.status != MatchStatus.live) {
+      _startRefreshTimer();
+    } else if (widget.match.status != MatchStatus.live && oldWidget.match.status == MatchStatus.live) {
+      _refreshTimer?.cancel();
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
   }
 
   void _checkAndShowFinishedDialog() {
@@ -272,27 +324,13 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
   }
 
   void _handleWatchLive(BuildContext context) async {
-    // Show loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(
-          color: AppColors.brandBlue,
-        ),
-      ),
-    );
-
     try {
       final matchesDatasource = ref.read(matchesDatasourceProvider);
       final result = await matchesDatasource.watchMatch(widget.match.id.toString());
-      if (context.mounted) {
-        Navigator.pop(context); // Close loading indicator
-      }
 
       if (result.status == 'available' && result.streamUrl != null && result.streamUrl!.isNotEmpty) {
         if (context.mounted) {
-            Navigator.of(context).push(
+          Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => PremiumLiveMatchScreen(
                 matchStreamUrl: result.streamUrl,
@@ -304,13 +342,20 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
         }
       } else {
         if (context.mounted) {
-          WatchLiveUnavailableBottomSheet.show(context);
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => LiveDataCenterScreen(match: widget.match),
+            ),
+          );
         }
       }
     } catch (e) {
       if (context.mounted) {
-        Navigator.pop(context); // Close loading indicator
-        WatchLiveUnavailableBottomSheet.show(context);
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => LiveDataCenterScreen(match: widget.match),
+          ),
+        );
       }
     }
   }
@@ -495,35 +540,79 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
             if (isEnrichedLoading && match.odds == null) ...[
               _ShimmerSection(isDark: isDark, height: 72),
               const SizedBox(height: 12),
-            ] else if (match.odds != null && match.odds!.isNotEmpty) ...[
+            ] else if (match.odds == null || match.odds!.isEmpty) ...[
               _SectionCard(
                 isDark: isDark,
-                label: 'Odds (Tap to place stake prediction)',
-                child: _OddsRow(
-                  odds: match.odds!,
-                  textPrimary: textPrimary,
-                  textSecondary: textSecondary,
-                  borderColor: borderColor,
-                  onTap: (option, oddsValue) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => PlaceStakePage(
-                          matchTitle:
-                              '${match.homeTeamName} vs ${match.awayTeamName}',
-                          homeTeamName: match.homeTeamName,
-                          awayTeamName: match.awayTeamName,
-                          homeTeamLogo: match.homeTeamLogo,
-                          awayTeamLogo: match.awayTeamLogo,
-                          fixtureId: int.tryParse(match.id) ?? 0,
-                          selectedPrediction: option,
-                          oddsValue: oddsValue,
+                label: 'Predictions',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, color: textSecondary, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Predictions are not available for this match.',
+                          style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
                         ),
                       ),
-                    );
-                  },
+                    ],
+                  ),
                 ),
               ),
+              const SizedBox(height: 12),
+            ] else ...[
+              (() {
+                final isUpcoming = match.status == MatchStatus.upcoming;
+                final isLiveGame = match.status == MatchStatus.live;
+                final displayLabel = isUpcoming
+                    ? 'Odds (Tap to place stake prediction)'
+                    : (isLiveGame 
+                        ? 'Odds (Locked — Match is live)' 
+                        : 'Odds (Locked — Match has ended)');
+
+                return _SectionCard(
+                  isDark: isDark,
+                  label: displayLabel,
+                  child: _OddsRow(
+                    odds: match.odds!,
+                    textPrimary: textPrimary,
+                    textSecondary: textSecondary,
+                    borderColor: borderColor,
+                    isLocked: !isUpcoming,
+                    onTap: (option, oddsValue) {
+                      if (!isUpcoming) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(isLiveGame 
+                                ? 'You cannot place stakes on matches that have already started.' 
+                                : 'You cannot place stakes on matches that have ended.'),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
+                        return;
+                      }
+                      
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PlaceStakePage(
+                            matchTitle:
+                                '${match.homeTeamName} vs ${match.awayTeamName}',
+                            homeTeamName: match.homeTeamName,
+                            awayTeamName: match.awayTeamName,
+                            homeTeamLogo: match.homeTeamLogo,
+                            awayTeamLogo: match.awayTeamLogo,
+                            fixtureId: int.tryParse(match.id) ?? 0,
+                            selectedPrediction: option,
+                            oddsValue: oddsValue,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              })(),
               const SizedBox(height: 12),
             ],
 
@@ -652,6 +741,7 @@ class _OddsRow extends StatelessWidget {
   final Color textPrimary;
   final Color textSecondary;
   final Color borderColor;
+  final bool isLocked;
   final void Function(String option, double oddsValue)? onTap;
 
   const _OddsRow({
@@ -659,6 +749,7 @@ class _OddsRow extends StatelessWidget {
     required this.textPrimary,
     required this.textSecondary,
     required this.borderColor,
+    this.isLocked = false,
     this.onTap,
   });
 
@@ -677,27 +768,39 @@ class _OddsRow extends StatelessWidget {
                 onTap?.call(entry.key, val);
               }
             },
-            child: Container(
-              margin: EdgeInsets.only(right: isLast ? 0 : 8),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.brandBlueSurface,
-                borderRadius: AppRadius.mdAll,
-                border: Border.all(
-                  color: AppColors.brandBlue.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    entry.key,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: textSecondary,
-                    ),
+            child: Opacity(
+              opacity: isLocked ? 0.5 : 1.0,
+              child: Container(
+                margin: EdgeInsets.only(right: isLast ? 0 : 8),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: isLocked 
+                      ? (Theme.of(context).brightness == Brightness.dark ? Colors.grey[900] : Colors.grey[200]) 
+                      : AppColors.brandBlueSurface,
+                  borderRadius: AppRadius.mdAll,
+                  border: Border.all(
+                    color: isLocked 
+                        ? (Theme.of(context).brightness == Brightness.dark ? Colors.grey[800]! : Colors.grey[300]!) 
+                        : AppColors.brandBlue.withValues(alpha: 0.25),
                   ),
-                  const SizedBox(height: 4),
-                  Text('${entry.value}', style: AppTextStyles.oddsValue),
-                ],
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      entry.key,
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${entry.value}', 
+                      style: AppTextStyles.oddsValue.copyWith(
+                        color: isLocked ? textSecondary : null,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1630,3 +1733,77 @@ class FootballPitchPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+class _MatchDetailFullShimmer extends StatelessWidget {
+  final bool isDark;
+  const _MatchDetailFullShimmer({required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = isDark ? const Color(0xFF18181B) : const Color(0xFFE8ECF2);
+    final highlightColor = isDark ? const Color(0xFF27272A) : const Color(0xFFF4F6F9);
+    return Scaffold(
+      appBar: AppBar(
+        title: Shimmer.fromColors(
+          baseColor: baseColor,
+          highlightColor: highlightColor,
+          child: Container(
+            width: 120,
+            height: 18,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        ),
+      ),
+      body: Shimmer.fromColors(
+        baseColor: baseColor,
+        highlightColor: highlightColor,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              // Score header card shimmer
+              Container(
+                height: 140,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Odds row shimmer
+              Container(
+                height: 72,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Broadcast shimmer
+              Container(
+                height: 60,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Stats shimmer
+              Container(
+                height: 220,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

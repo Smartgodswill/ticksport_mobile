@@ -1,4 +1,6 @@
 abstract final class ApiConstants {
+  static const String configVersion = '/config/version';
+
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 60);
 

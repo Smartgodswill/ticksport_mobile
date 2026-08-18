@@ -24,7 +24,7 @@ class WorldCupGroupsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final groupsAsync = ref.watch(worldCupStandingsProvider);
-    final sheetBg = isDark ? const Color(0xFF0E0E0E) : const Color(0xFFF5F5F5);
+    final sheetBg = isDark ? const Color(0xFF09090B) : const Color(0xFFF5F5F5);
 
     return DraggableScrollableSheet(
       initialChildSize: 0.88,
@@ -160,7 +160,7 @@ class _GroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardBg = isDark ? const Color(0xFF1A1A1A) : Colors.white;
+    final cardBg = isDark ? const Color(0xFF141417) : Colors.white;
     final borderColor = isDark
         ? Colors.white.withValues(alpha: 0.08)
         : Colors.black.withValues(alpha: 0.07);

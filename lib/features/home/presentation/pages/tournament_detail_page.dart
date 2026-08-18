@@ -260,7 +260,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage>
       final padded = hex.length == 6 ? 'FF$hex' : hex;
       return Color(int.parse(padded, radix: 16));
     } catch (_) {
-      return const Color(0xFF3D195B);
+      return AppColors.brandBlue;
     }
   }
 
@@ -269,13 +269,13 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage>
     final glow = _glowColor;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF041122),
+      backgroundColor: const Color(0xFF09090B),
       body: NestedScrollView(
         headerSliverBuilder: (context, _) => [
           SliverAppBar(
             expandedHeight: 200,
             pinned: true,
-            backgroundColor: const Color(0xFF041122),
+            backgroundColor: const Color(0xFF09090B),
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
               onPressed: () => Navigator.of(context).pop(),
@@ -312,7 +312,7 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage>
                       gradient: LinearGradient(
                         colors: [
                           Colors.transparent,
-                          const Color(0xFF041122).withValues(alpha: 0.9),
+                          const Color(0xFF09090B).withValues(alpha: 0.9),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -325,10 +325,10 @@ class _TournamentDetailPageState extends ConsumerState<TournamentDetailPage>
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(48),
               child: Container(
-                color: const Color(0xFF041122),
+                color: const Color(0xFF09090B),
                 child: TabBar(
                   controller: _tabCtrl,
-                  indicatorColor: glow,
+                  indicatorColor: AppColors.brandBlue,
                   indicatorWeight: 3,
                   labelColor: Colors.white,
                   unselectedLabelColor: Colors.white38,
@@ -426,7 +426,7 @@ class _StandingsTab extends StatelessWidget {
                 child: Text(
                   group.name,
                   style: AppTextStyles.titleSmall.copyWith(
-                    color: glowColor,
+                    color: AppColors.brandBlue,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.5,
                   ),
@@ -452,9 +452,9 @@ class _StandingsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: const Color(0xFF141417),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: const Color(0xFF27272A)),
       ),
       child: Column(
         children: [
@@ -671,13 +671,13 @@ class _BracketTab extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: glowColor.withValues(alpha: 0.1),
+              color: const Color(0xFF141417),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: glowColor.withValues(alpha: 0.3)),
+              border: Border.all(color: const Color(0xFF27272A)),
             ),
             child: Row(
               children: [
-                Icon(Icons.emoji_events_rounded, color: glowColor, size: 18),
+                Icon(Icons.emoji_events_rounded, color: AppColors.brandBlue, size: 18),
                 const SizedBox(width: 8),
                 Text(
                   'Tournament Bracket',
@@ -864,9 +864,9 @@ class _RoundLabel extends StatelessWidget {
       child: Center(
         child: Text(
           _label(round),
-          style: TextStyle(
-            color: glowColor,
-            fontSize: 9,
+          style: const TextStyle(
+            color: AppColors.brandBlue,
+            fontSize: 10,
             fontWeight: FontWeight.bold,
             letterSpacing: 1,
           ),
@@ -900,7 +900,7 @@ class _BracketLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final linePaint = Paint()
-      ..color = glowColor.withValues(alpha: 0.45)
+      ..color = const Color(0xFF3F3F46)
       ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -965,18 +965,18 @@ class _BracketCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF0D1B2A),
+        color: const Color(0xFF141417),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: _done
-              ? glowColor.withValues(alpha: 0.5)
-              : Colors.white.withValues(alpha: 0.1),
+              ? Colors.white.withValues(alpha: 0.25)
+              : const Color(0xFF27272A),
           width: 1,
         ),
         boxShadow: _done
             ? [
                 BoxShadow(
-                  color: glowColor.withValues(alpha: 0.18),
+                  color: Colors.white.withValues(alpha: 0.08),
                   blurRadius: 10,
                 )
               ]
@@ -1073,14 +1073,14 @@ class _BracketTeamRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               decoration: BoxDecoration(
                 color: isWinner
-                    ? glowColor.withValues(alpha: 0.25)
-                    : Colors.white.withValues(alpha: 0.06),
+                    ? Colors.white.withValues(alpha: 0.15)
+                    : Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 '$score',
                 style: TextStyle(
-                  color: isWinner ? glowColor : Colors.white54,
+                  color: isWinner ? Colors.white : Colors.white54,
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                 ),

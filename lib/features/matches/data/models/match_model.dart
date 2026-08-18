@@ -156,6 +156,7 @@ abstract final class MatchModel {
       stats: json['stats'] as Map<String, dynamic>?,
       lineups: json['lineups'] as List<dynamic>?,
       events: json['events'] as List<dynamic>?,
+      aiPrediction: (json['ai_prediction'] ?? json['aiPrediction']) as Map<String, dynamic>?,
     );
   }
 

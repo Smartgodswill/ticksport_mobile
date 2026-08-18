@@ -69,16 +69,6 @@ class _PremiumLiveMatchScreenState extends ConsumerState<PremiumLiveMatchScreen>
             if (mounted) {
               setState(() {
                 _currentStreamUrl = newStreamUrl;
-                isLoading = true; // Show loader during the reload of the new URL
-              });
-
-              // Reset safety timer for the new URL load
-              Future.delayed(const Duration(seconds: 3), () {
-                if (mounted && isLoading) {
-                  setState(() {
-                    isLoading = false;
-                  });
-                }
               });
 
               _loadStream(newStreamUrl);
@@ -120,153 +110,20 @@ class _PremiumLiveMatchScreenState extends ConsumerState<PremiumLiveMatchScreen>
     return null;
   }
 
-  static const String _youtubeStyles = '''
-    /* Hide headers, footers, suggestions, comments, recommendations and open app promotions */
-    ytm-header-bar,
-    .ytm-header-bar,
-    #header-bar,
-    ytm-pivot-bar-renderer,
-    .ytm-pivot-bar-renderer,
-    ytm-single-column-watch-next-results-renderer,
-    #related,
-    ytm-media-metadata-renderer,
-    ytm-comment-section-renderer,
-    .ytm-comment-section-renderer,
-    ytm-promoted-sparkles-web-renderer,
-    ytm-open-app-receiver,
-    .player-buttons-container,
-    .top-bar-actions,
-    #playlist,
-    .watch-queue-wrapper,
-    #ad-carousel,
-    .ad-container,
-    .ytp-share-button,
-    .ytp-copylink-button,
-    .open-app-button,
-    .mobile-app-banner {
-      display: none !important;
-      opacity: 0 !important;
-      height: 0 !important;
-      width: 0 !important;
-      pointer-events: none !important;
-    }
 
-    body, html {
-      background-color: #000 !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      overflow: hidden !important;
-      width: 100% !important;
-      height: 100% !important;
-    }
-
-    /* Force the video player to fit 100% of the screen space */
-    #player-container-id,
-    .player-container,
-    #player,
-    .video-player,
-    .html5-video-player,
-    .html5-video-container,
-    video {
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      max-width: 100% !important;
-      max-height: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      z-index: 99999 !important;
-      background-color: #000 !important;
-    }
-  ''';
-
-  static const String _youtubeJsScript = '''
-    (function() {
-      var cleanInterval = setInterval(function() {
-        var selectorsToHide = [
-          'ytm-header-bar',
-          'ytm-pivot-bar-renderer',
-          'ytm-single-column-watch-next-results-renderer',
-          '#related',
-          'ytm-media-metadata-renderer',
-          'ytm-comment-section-renderer',
-          'ytm-promoted-sparkles-web-renderer',
-          'ytm-open-app-receiver',
-          '.player-buttons-container',
-          '.top-bar-actions',
-          '#playlist',
-          '.watch-queue-wrapper',
-          '#ad-carousel',
-          '.ad-container',
-          '.ytp-share-button',
-          '.ytp-copylink-button',
-          '.open-app-button',
-          '.mobile-app-banner',
-          'ytm-item-section-renderer',
-          'ytm-watch-metadata',
-          'ytm-engagement-panel-section-list-renderer',
-          '.ytm-item-section-renderer'
-        ];
-
-        selectorsToHide.forEach(function(selector) {
-          document.querySelectorAll(selector).forEach(function(el) {
-            el.style.setProperty('display', 'none', 'important');
-            el.style.setProperty('height', '0px', 'important');
-            el.style.setProperty('opacity', '0', 'important');
-            el.style.setProperty('pointer-events', 'none', 'important');
-          });
-        });
-
-        document.body.style.setProperty('background-color', '#000', 'important');
-        document.body.style.setProperty('margin', '0', 'important');
-        document.body.style.setProperty('padding', '0', 'important');
-        document.body.style.setProperty('overflow', 'hidden', 'important');
-        document.body.style.setProperty('width', '100vw', 'important');
-        document.body.style.setProperty('height', '100vh', 'important');
-
-        var playerSelectors = [
-          '#player-container-id',
-          '.player-container',
-          '#player',
-          '.video-player',
-          '.html5-video-player',
-          '.html5-video-container',
-          'video'
-        ];
-
-        playerSelectors.forEach(function(selector) {
-          document.querySelectorAll(selector).forEach(function(el) {
-            el.style.setProperty('position', 'fixed', 'important');
-            el.style.setProperty('top', '0', 'important');
-            el.style.setProperty('left', '0', 'important');
-            el.style.setProperty('width', '100vw', 'important');
-            el.style.setProperty('height', '100vh', 'important');
-            el.style.setProperty('max-width', '100vw', 'important');
-            el.style.setProperty('max-height', '100vh', 'important');
-            el.style.setProperty('z-index', '99999', 'important');
-            el.style.setProperty('background-color', '#000', 'important');
-          });
-        });
-      }, 100);
-
-      setTimeout(function() {
-        clearInterval(cleanInterval);
-      }, 15000);
-    })();
-  ''';
 
   void _loadStream(String streamUrl) {
     if (webViewController == null) return;
 
     final videoId = _extractYoutubeVideoId(streamUrl);
     if (videoId != null) {
-      // Use YouTube's mobile watch page directly to bypass the Error 152-4 iframe embed blocking.
-      // We will inject CSS to hide everything else and only render the video player.
+      // Use YouTube's clean embed player and set the Referer header to bypass Error 152-4 blocking.
       webViewController!.loadUrl(
         urlRequest: URLRequest(
-          url: WebUri('https://m.youtube.com/watch?v=$videoId'),
+          url: WebUri('https://www.youtube.com/embed/$videoId?autoplay=1&mute=0&controls=1&modestbranding=1&rel=0&playsinline=1'),
+          headers: {
+            'Referer': 'https://www.youtube.com',
+          },
         ),
       );
       return;
@@ -353,20 +210,13 @@ class _PremiumLiveMatchScreenState extends ConsumerState<PremiumLiveMatchScreen>
                         }
                       },
                       onLoadStart: (controller, url) {
-                        if (_currentStreamUrl?.contains('youtube') == true) {
-                          controller.injectCSSCode(source: _youtubeStyles);
-                          controller.evaluateJavascript(source: _youtubeJsScript);
-                        }
+                        // Direct embeds don't require manual CSS injection.
                       },
                       onProgressChanged: (controller, progress) {
-                        if (progress >= 70) {
+                        if (progress >= 50) {
                           setState(() {
                             isLoading = false;
                           });
-                        }
-                        if (_currentStreamUrl?.contains('youtube') == true) {
-                          controller.injectCSSCode(source: _youtubeStyles);
-                          controller.evaluateJavascript(source: _youtubeJsScript);
                         }
                       },
                       onConsoleMessage: (controller, consoleMessage) {
@@ -376,11 +226,16 @@ class _PremiumLiveMatchScreenState extends ConsumerState<PremiumLiveMatchScreen>
                         setState(() {
                           isLoading = false;
                         });
-                        if (_currentStreamUrl?.contains('youtube') == true) {
-                          controller.injectCSSCode(source: _youtubeStyles);
-                          controller.evaluateJavascript(source: _youtubeJsScript);
-                          controller.evaluateJavascript(source: "document.querySelector('video')?.play();");
-                        }
+                      },
+                      onReceivedError: (controller, request, error) {
+                        setState(() {
+                          isLoading = false;
+                        });
+                      },
+                      onReceivedHttpError: (controller, request, errorResponse) {
+                        setState(() {
+                          isLoading = false;
+                        });
                       },
                     ),
                     if (isLoading)

@@ -165,8 +165,8 @@ abstract final class AppTheme {
       // ─── Outlined Button ────────────────────────────────────────────────────
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.brandBlue,
-          side: const BorderSide(color: AppColors.brandBlue, width: 1.5),
+          foregroundColor: textPrimary,
+          side: BorderSide(color: border, width: 1),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
           textStyle: AppTextStyles.buttonLarge,
@@ -176,7 +176,7 @@ abstract final class AppTheme {
       // ─── Text Button ────────────────────────────────────────────────────────
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.brandBlue,
+          foregroundColor: textPrimary,
           textStyle: AppTextStyles.buttonMedium,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),

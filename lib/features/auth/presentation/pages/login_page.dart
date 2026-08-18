@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../providers/auth_state.dart';
 import '_google_auth_button.dart';
 import '../../../../core/widgets/glass_card.dart';
+import '../../../../core/widgets/background_video_player.dart';
 
 class LoginPage extends ConsumerWidget {
   const LoginPage({super.key});
@@ -31,46 +32,63 @@ class LoginPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.darkBg,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 25),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: MediaQuery.of(context).size.height -
-                  MediaQuery.of(context).padding.top -
-                  MediaQuery.of(context).padding.bottom -
-                  50, // account for vertical padding
-            ),
-            child: IntrinsicHeight(
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 0.44.sh,
-                    width: double.infinity,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.asset(
-                          'assets/images/png/introimage.png',
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: double.infinity,
-                        ),
-                        Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Colors.transparent, AppColors.darkBg],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              stops: [0.45, 1.0],
+      body: BackgroundVideoPlayer(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: MediaQuery.of(context).size.height -
+                    MediaQuery.of(context).padding.top -
+                    MediaQuery.of(context).padding.bottom,
+              ),
+              child: IntrinsicHeight(
+                child: Column(
+                  children: [
+                    // Top Hero area (App logo & title)
+                    SizedBox(
+                      height: 0.38.sh,
+                      width: double.infinity,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: Image.asset(
+                                'assets/images/png/applogo.png',
+                                width: 72,
+                                height: 72,
+                                fit: BoxFit.contain,
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 14),
+                            Text(
+                              'PREDICT',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 24.sp,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 4.0,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'AI SPORTS PREDICTIONS',
+                              style: TextStyle(
+                                color: AppColors.darkTextSecondary,
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 2.0,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: Padding(
+                    const Spacer(),
+                    // Glass login card
+                    Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16.w),
                       child: GlassCard(
                         accentBorderColor: AppColors.brandBlue.withValues(alpha: 0.15),
@@ -108,7 +126,7 @@ class LoginPage extends ConsumerWidget {
                                   height: 1.5,
                                 ),
                               ),
-                              const Spacer(),
+                              SizedBox(height: 16.h),
                               GoogleAuthButton(
                                 label: 'Sign in with Google',
                                 isLoading: isLoading,
@@ -144,8 +162,9 @@ class LoginPage extends ConsumerWidget {
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    SizedBox(height: 20.h),
+                  ],
+                ),
               ),
             ),
           ),

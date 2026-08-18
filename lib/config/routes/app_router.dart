@@ -14,6 +14,7 @@ import 'route_names.dart';
 import 'router_notifier.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/splash/presentation/pages/force_update_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
@@ -39,6 +40,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.splash,
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: RouteNames.forceUpdate,
+        builder: (context, state) => const ForceUpdatePage(),
       ),
       GoRoute(
         path: RouteNames.login,
@@ -320,15 +325,15 @@ class _FloatingNavBar extends StatelessWidget {
         child: Container(
           height: 68,
           decoration: BoxDecoration(
-            color: const Color(0xFF0D0D12).withValues(alpha: 0.92),
+            color: const Color(0xFF141417).withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(30),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: const Color(0xFF27272A),
               width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
+                color: Colors.black.withValues(alpha: 0.6),
                 blurRadius: 32,
                 offset: const Offset(0, 8),
               ),
@@ -416,7 +421,7 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isActive = index == currentIndex;
     final activeColor = AppColors.brandBlue;
-    final inactiveColor = Colors.white.withValues(alpha: 0.35);
+    final inactiveColor = AppColors.darkTextSecondary;
 
     return GestureDetector(
       onTap: () => onTap(index),
@@ -426,13 +431,13 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Icon with subtle active background
+            // Icon with subtle active pill background
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: BoxDecoration(
                 color: isActive
-                    ? activeColor.withValues(alpha: 0.15)
+                    ? Colors.white.withValues(alpha: 0.12)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -503,18 +508,18 @@ class _PopupAdDialog extends StatelessWidget {
             width: double.infinity,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF0F3E2F), Color(0xFF06221A)],
+                colors: [Color(0xFF1F1F23), Color(0xFF141417)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: AppColors.brandBlue.withValues(alpha: 0.35),
-                width: 1.5,
+                color: AppColors.darkBorder,
+                width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.5),
+                  color: Colors.black.withValues(alpha: 0.6),
                   blurRadius: 32,
                   offset: const Offset(0, 16),
                 ),
@@ -533,7 +538,7 @@ class _PopupAdDialog extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFD700),
+                          color: AppColors.white,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Text(

@@ -158,28 +158,33 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'YOUR PICK',
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: AppColors.brandBlue,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.bold,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'YOUR PICK',
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: AppColors.brandBlue,
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _formatPredictionLabel(detail.prediction),
-                style: AppTextStyles.titleLarge.copyWith(
-                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                  fontWeight: FontWeight.bold,
+                const SizedBox(height: 4),
+                Text(
+                  _formatPredictionLabel(detail.prediction),
+                  style: AppTextStyles.titleLarge.copyWith(
+                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          if (detail.odds != null)
+          if (detail.odds != null) ...[
+            const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -201,6 +206,7 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
                 ),
               ],
             ),
+          ],
         ],
       ),
     );

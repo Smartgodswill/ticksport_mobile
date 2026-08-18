@@ -26,7 +26,7 @@ class _NewsTabState extends ConsumerState<NewsTab> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF041122), const Color(0xFF08090B)]
+              ? [const Color(0xFF09090B), const Color(0xFF141417)]
               : [const Color(0xFFEBF3F7), const Color(0xFFF4F6F9)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -118,7 +118,7 @@ class _NewsTabState extends ConsumerState<NewsTab> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF0C2038), const Color(0xFF041122)]
+              ? [const Color(0xFF1F1F23), const Color(0xFF141417)]
               : [const Color(0xFFE2EDF4), const Color(0xFFCBDDF0)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -126,13 +126,13 @@ class _NewsTabState extends ConsumerState<NewsTab> {
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isDark
-              ? Colors.white.withValues(alpha: 0.12)
+              ? const Color(0xFF27272A)
               : Colors.black.withValues(alpha: 0.08),
-          width: 1.5,
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -181,7 +181,7 @@ class _NewsTabState extends ConsumerState<NewsTab> {
             onPressed: () => ref.read(newsProvider.notifier).refresh(),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.brandBlue,
-              foregroundColor: Colors.white,
+              foregroundColor: Colors.black,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),

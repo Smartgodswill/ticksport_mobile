@@ -22,6 +22,7 @@ class MatchEntity extends Equatable {
   final Map<String, dynamic>? stats;
   final List<dynamic>? lineups;
   final List<dynamic>? events;
+  final Map<String, dynamic>? aiPrediction;
 
   const MatchEntity({
     required this.id,
@@ -43,6 +44,7 @@ class MatchEntity extends Equatable {
     this.stats,
     this.lineups,
     this.events,
+    this.aiPrediction,
   });
 
   MatchEntity copyWith({

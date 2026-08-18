@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +25,8 @@ class AiPredictionBottomSheet extends ConsumerStatefulWidget {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       useSafeArea: true,
+      elevation: 0,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (_) => AiPredictionBottomSheet(match: match),
     );
   }
@@ -63,64 +66,83 @@ class _AiPredictionBottomSheetState
   Widget build(BuildContext context) {
     final state = ref.watch(generateAiPredictionNotifierProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surfaceColor =
-        isDark ? AppColors.darkSurface : AppColors.lightSurface;
+    
+    // Translucent colors for glassmorphic surface
+    final surfaceColor = isDark 
+        ? const Color(0xE50B101E) 
+        : const Color(0xEAF3F7FA);
+        
+    final borderColor = isDark 
+        ? const Color(0xFF00E5FF).withValues(alpha: 0.18) 
+        : const Color(0xFF0072FF).withValues(alpha: 0.1);
+        
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
-      ),
-      child: DraggableScrollableSheet(
-        initialChildSize: 0.92,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        expand: false,
-        builder: (_, scrollCtrl) {
-          return SingleChildScrollView(
-            controller: scrollCtrl,
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + bottomPad),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Handle
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.darkBorder
-                          : AppColors.lightBorder,
-                      borderRadius: AppRadius.pillAll,
-                    ),
-                  ),
-                ),
-
-                // Match header — always visible immediately
-                _MatchHeader(match: widget.match, isDark: isDark),
-                const SizedBox(height: 20),
-
-                if (state.isLoading) ...[
-                  _ShimmerSkeleton(isDark: isDark),
-                ] else if (state.error != null) ...[
-                  _ErrorView(
-                    error: state.error!,
-                    isDark: isDark,
-                    onRetry: _fetchPrediction,
-                  ),
-                ] else if (state.result != null) ...[
-                  _ResultBody(
-                    result: state.result!,
-                    isDark: isDark,
-                  ),
-                ],
-              ],
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16.0, sigmaY: 16.0),
+        child: Container(
+          decoration: BoxDecoration(
+            color: surfaceColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xxl)),
+            border: Border(
+              top: BorderSide(color: borderColor, width: 1.5),
+              left: BorderSide(color: borderColor, width: 0.5),
+              right: BorderSide(color: borderColor, width: 0.5),
             ),
-          );
-        },
+          ),
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.92,
+            minChildSize: 0.5,
+            maxChildSize: 0.95,
+            expand: false,
+            builder: (_, scrollCtrl) {
+              return SingleChildScrollView(
+                controller: scrollCtrl,
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + bottomPad),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Handle
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4.5,
+                        margin: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isDark 
+                              ? Colors.white.withValues(alpha: 0.15) 
+                              : Colors.black.withValues(alpha: 0.08),
+                          borderRadius: AppRadius.pillAll,
+                        ),
+                      ),
+                    ),
+
+                    // Match header — always visible immediately
+                    _MatchHeader(match: widget.match, isDark: isDark),
+                    const SizedBox(height: 20),
+
+                    if (state.isLoading) ...[
+                      _ShimmerSkeleton(isDark: isDark),
+                    ] else if (state.error != null) ...[
+                      _ErrorView(
+                        error: state.error!,
+                        isDark: isDark,
+                        onRetry: _fetchPrediction,
+                      ),
+                    ] else if (state.result != null) ...[
+                      _ResultBody(
+                        result: state.result!,
+                        isDark: isDark,
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

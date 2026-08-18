@@ -98,7 +98,7 @@ class GamesLobbyPage extends StatelessWidget {
                           ),
                           child: const Icon(
                             Icons.sports_esports_rounded,
-                            color: Colors.white,
+                            color: Colors.black,
                             size: 26,
                           ),
                         ),
@@ -133,14 +133,18 @@ class GamesLobbyPage extends StatelessWidget {
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF00D264), Color(0xFF00875A)],
+                            colors: [Color(0xFF1F1F23), Color(0xFF141417)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: const Color(0xFF27272A),
+                            width: 1,
+                          ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.brandBlue.withValues(alpha: 0.35),
+                              color: Colors.black.withValues(alpha: 0.5),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),

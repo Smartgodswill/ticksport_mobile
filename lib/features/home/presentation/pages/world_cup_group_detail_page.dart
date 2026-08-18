@@ -12,8 +12,8 @@ class WorldCupGroupDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF08090B) : const Color(0xFFF4F6F9);
-    final cardBg = isDark ? const Color(0xFF111214) : Colors.white;
+    final bg = isDark ? const Color(0xFF09090B) : const Color(0xFFF4F6F9);
+    final cardBg = isDark ? const Color(0xFF141417) : Colors.white;
     final borderColor = isDark
         ? Colors.white.withValues(alpha: 0.07)
         : Colors.black.withValues(alpha: 0.07);

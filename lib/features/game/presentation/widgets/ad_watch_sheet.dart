@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/providers/user_status_provider.dart';
+import '../../../../core/services/ads/ads_service.dart';
 import '../providers/spin_provider.dart';
 
 // Each top-up option: spin coins received = wallet coins deducted (1:1)
@@ -73,36 +74,46 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
     return '$hours:$minutes:$seconds';
   }
 
-  /// Shows a simulated full-screen rewarded ad dialog, then credits coins.
+  /// Shows a real full-screen rewarded ad, then credits coins on success.
   Future<void> _handleWatchAd() async {
-    // Show the ad overlay first
-    final watched = await _showAdDialog();
-    if (!watched || !mounted) return;
-
     setState(() => _isProcessing = true);
-    final success = await ref.read(spinProvider.notifier).watchAd();
-    if (mounted) {
-      setState(() => _isProcessing = false);
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('🎉 Ad watched! +5 Spin Coins credited.'),
-            backgroundColor: AppColors.brandBlue,
-          ),
-        );
-      }
-    }
-  }
+    bool rewardEarned = false;
 
-  /// Displays a full-screen simulated ad with a 5-second countdown.
-  /// Returns true when the user has watched it; false if dismissed early.
-  Future<bool> _showAdDialog() async {
-    final result = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => const _AdOverlay(),
+    ref.read(adsServiceProvider).showRewarded(
+      onRewardEarned: () async {
+        rewardEarned = true;
+        final success = await ref.read(spinProvider.notifier).watchAd();
+        if (mounted) {
+          setState(() => _isProcessing = false);
+          if (success) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('🎉 Ad watched! +5 Spin Coins credited.'),
+                backgroundColor: AppColors.brandBlue,
+              ),
+            );
+          }
+        }
+      },
+      onAdClosed: () {
+        // Only set _isProcessing to false if we did NOT earn a reward.
+        // If we earned a reward, onRewardEarned will handle resetting the state after crediting.
+        if (mounted && !rewardEarned) {
+          setState(() => _isProcessing = false);
+        }
+      },
+      onAdFailed: (error) {
+        if (mounted) {
+          setState(() => _isProcessing = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('❌ Ad failed to load: $error'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      },
     );
-    return result ?? false;
   }
 
   Future<void> _handleConvert(int coins) async {
@@ -525,178 +536,4 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
   }
 }
 
-// ── Simulated rewarded ad overlay ─────────────────────────────────────────────
 
-class _AdOverlay extends StatefulWidget {
-  const _AdOverlay();
-
-  @override
-  State<_AdOverlay> createState() => _AdOverlayState();
-}
-
-class _AdOverlayState extends State<_AdOverlay> {
-  static const _totalSeconds = 5;
-  int _remaining = _totalSeconds;
-  Timer? _timer;
-  bool _canClose = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      setState(() {
-        _remaining--;
-        if (_remaining <= 0) {
-          _canClose = true;
-          t.cancel();
-        }
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog.fullscreen(
-      backgroundColor: Colors.black,
-      child: SafeArea(
-        child: Stack(
-          children: [
-            // Ad content placeholder
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 120,
-                    height: 120,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.brandGradient,
-                      borderRadius: BorderRadius.circular(32),
-                    ),
-                    child: const Icon(
-                      Icons.sports_esports_rounded,
-                      color: Colors.white,
-                      size: 64,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  const Text(
-                    'Predict',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Your favourite sports companion',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 40),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.brandBlue.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                          color: AppColors.brandBlue.withValues(alpha: 0.5)),
-                    ),
-                    child: const Text(
-                      '🎁 Watch to earn 5 Free Spin Coins!',
-                      style: TextStyle(
-                        color: AppColors.brandBlue,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Top-right: countdown / close button
-            Positioned(
-              top: 12,
-              right: 12,
-              child: _canClose
-                  ? GestureDetector(
-                      onTap: () => Navigator.of(context).pop(true),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.close, color: Colors.white, size: 18),
-                            SizedBox(width: 4),
-                            Text(
-                              'Collect',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        'Skip in $_remaining s',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-            ),
-
-            // Bottom label
-            const Positioned(
-              bottom: 16,
-              left: 0,
-              right: 0,
-              child: Text(
-                'Advertisement',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white38,
-                  fontSize: 11,
-                  letterSpacing: 1,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

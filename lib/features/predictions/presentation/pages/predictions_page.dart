@@ -360,17 +360,20 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
           Row(
             children: [
               Text('Prediction: ', style: AppTextStyles.bodySmall.copyWith(color: textSecondary)),
-              Text(
-                _formatPredictionLabel(predChoice),
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.brandBlue, fontWeight: FontWeight.bold),
+              Flexible(
+                child: Text(
+                  _formatPredictionLabel(predChoice),
+                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.brandBlue, fontWeight: FontWeight.bold),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
               ),
               if (scoreStr.isNotEmpty)
-                Expanded(
-                  child: Text(
-                    scoreStr,
-                    style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Text(
+                  scoreStr,
+                  style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
                 ),
             ],
           ),
@@ -444,6 +447,9 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
       case 'DRAW':
         return 'Draw';
       default:
+        if (pred.length > 25) {
+          return '${pred.substring(0, 25)}...';
+        }
         return pred;
     }
   }

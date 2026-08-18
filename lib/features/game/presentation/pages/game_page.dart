@@ -1082,7 +1082,7 @@ class _SystemOptimizerOverlayState extends ConsumerState<SystemOptimizerOverlay>
     _particles.removeWhere((p) => p.life <= 0);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF080D1A),
+      backgroundColor: const Color(0xFF09090B),
       body: SafeArea(
         child: Stack(
           children: [

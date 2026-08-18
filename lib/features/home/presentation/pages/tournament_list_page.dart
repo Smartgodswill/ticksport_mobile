@@ -60,7 +60,7 @@ class TournamentListPage extends ConsumerWidget {
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF041122), Color(0xFF08090B)],
+            colors: [Color(0xFF09090B), Color(0xFF141417)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -150,7 +150,7 @@ class TournamentListPage extends ConsumerWidget {
 
             return RefreshIndicator(
               color: AppColors.brandBlue,
-              backgroundColor: const Color(0xFF0D1B2A),
+              backgroundColor: const Color(0xFF1F1F23),
               onRefresh: () =>
                   ref.read(tournamentProvider.notifier).silentRefresh(),
               child: ListView.separated(

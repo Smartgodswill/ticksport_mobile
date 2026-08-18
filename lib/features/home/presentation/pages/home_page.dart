@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'dart:math' as math;
+import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,12 +15,14 @@ import '../../../../core/widgets/daily_reward_dialog.dart';
 import '../../../../config/routes/route_names.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../matches/presentation/pages/live_tab.dart';
-import '../../../matches/presentation/pages/schedule_tab.dart';
+import '../../../matches/presentation/pages/schedule_tab.dart' hide todayKey;
 import '../../../matches/presentation/providers/matches_provider.dart';
 import '../../../matches/domain/entities/match_entity.dart';
 import '../../../matches/presentation/widgets/match_card.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../matches/presentation/providers/tournament_provider.dart';
+import '../../../ai_chat/presentation/pages/ai_chat_page.dart';
+import '../../../matches/presentation/widgets/team_logo.dart';
 import 'package:shimmer/shimmer.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -106,6 +109,12 @@ class _HomePageState extends ConsumerState<HomePage>
         status.isBasic &&
         status.features.welcomeCoins > 0;
 
+    final liveMatches = ref.watch(liveMatchesProvider).valueOrNull ?? [];
+    final todayFixtures = ref.watch(fixturesProvider(todayKey)).valueOrNull ?? [];
+    final spotlightMatch = liveMatches.isNotEmpty
+        ? liveMatches.first
+        : (todayFixtures.isNotEmpty ? todayFixtures.first : null);
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
@@ -158,20 +167,11 @@ class _HomePageState extends ConsumerState<HomePage>
               );
             },
           ),
-          hasTournaments
-              ? ScaleTransition(
-                  scale: _pulseAnimation,
-                  child: AnimeZigzagButton(
-                    text: 'Tournament',
-                    onTap: () => context.push(RouteNames.tournaments),
-                    animate: true,
-                  ),
-                )
-              : AnimeZigzagButton(
-                  text: 'Tournament',
-                  onTap: () => context.push(RouteNames.tournaments),
-                  animate: false,
-                ),
+          PremiumBubbleButton(
+            text: 'Tournament',
+            onTap: () => context.push(RouteNames.tournaments),
+            animate: false,
+          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -179,7 +179,7 @@ class _HomePageState extends ConsumerState<HomePage>
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: isDark
-                ? [const Color(0xFF020406), const Color(0xFF080C14)]
+                ? [const Color(0xFF09090B), const Color(0xFF141417)]
                 : [const Color(0xFFE6EFF5), const Color(0xFFF4F6F9)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -266,6 +266,15 @@ class _HomePageState extends ConsumerState<HomePage>
                         ),
                         error: (_, _) => const SizedBox.shrink(),
                       ),
+
+                      // ── Featured Match AI Spotlight ────────────────────────
+                      if (spotlightMatch != null) ...[
+                        _FeaturedPredictionSpotlight(
+                          match: spotlightMatch,
+                          isDark: isDark,
+                        ),
+                        const SizedBox(height: 4),
+                      ],
                     ],
                   ),
                 ),
@@ -295,11 +304,11 @@ class _HomePageState extends ConsumerState<HomePage>
                           child: TabBar(
                             controller: _tabController,
                             indicator: BoxDecoration(
-                              color: isDark ? const Color(0xFF131D2A) : Colors.white,
+                              color: isDark ? const Color(0xFF1F1F23) : Colors.white,
                               borderRadius: BorderRadius.circular(44),
                               border: isDark
                                   ? Border.all(
-                                      color: AppColors.brandBlue.withValues(alpha: 0.25),
+                                      color: const Color(0xFF3F3F46),
                                       width: 1,
                                     )
                                   : null,
@@ -424,8 +433,8 @@ class _HomePageState extends ConsumerState<HomePage>
               gradient: LinearGradient(
                 colors: isDark
                     ? [
-                        const Color(0xFF0F1722).withValues(alpha: 0.75),
-                        const Color(0xFF06090D).withValues(alpha: 0.90),
+                        const Color(0xFF1F1F23).withValues(alpha: 0.90),
+                        const Color(0xFF141417).withValues(alpha: 0.95),
                       ]
                     : [
                         Colors.white.withValues(alpha: 0.75),
@@ -589,8 +598,8 @@ class _HomePageState extends ConsumerState<HomePage>
   }
 
   Widget _buildLoadingCard(bool isDark) {
-    final baseColor = isDark ? const Color(0xFF0F1722) : const Color(0xFFE8ECF2);
-    final highlightColor = isDark ? const Color(0xFF1E2836) : const Color(0xFFF4F6F9);
+    final baseColor = isDark ? const Color(0xFF18181B) : const Color(0xFFE8ECF2);
+    final highlightColor = isDark ? const Color(0xFF27272A) : const Color(0xFFF4F6F9);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -871,7 +880,7 @@ class _AnimatedAvatarState extends State<_AnimatedAvatar>
   }
 
   Widget _defaultAvatar() => Container(
-        color: const Color(0xFF0A1A2E),
+        color: const Color(0xFF18181B),
         child: const Icon(
           Icons.person_rounded,
           color: AppColors.brandBlue,
@@ -991,7 +1000,7 @@ class MatchSearchDelegate extends SearchDelegate {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: isDark
-                ? [const Color(0xFF041122), const Color(0xFF08090B)]
+                ? [const Color(0xFF18181B), const Color(0xFF09090B)]
                 : [const Color(0xFFEBF3F7), const Color(0xFFF4F6F9)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -1044,7 +1053,7 @@ class MatchSearchDelegate extends SearchDelegate {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF041122), const Color(0xFF08090B)]
+              ? [const Color(0xFF18181B), const Color(0xFF09090B)]
               : [const Color(0xFFEBF3F7), const Color(0xFFF4F6F9)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -1092,12 +1101,12 @@ class MatchSearchDelegate extends SearchDelegate {
   }
 }
 
-class AnimeZigzagButton extends StatelessWidget {
+class PremiumBubbleButton extends StatefulWidget {
   final String text;
   final VoidCallback onTap;
   final bool animate;
 
-  const AnimeZigzagButton({
+  const PremiumBubbleButton({
     super.key,
     required this.text,
     required this.onTap,
@@ -1105,130 +1114,388 @@ class AnimeZigzagButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: CustomPaint(
-        painter: AnimeZigzagPainter(
-          gradientColors: const [Color(0xFF00E5FF), Color(0xFF0072FF)],
-          fillColor: const Color(0xFF00E5FF),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.emoji_events_rounded,
-                color: Colors.white,
-                size: 15,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                text.toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
-                  fontFamily: 'monospace',
-                ),
-              ),
-            ],
-          ),
-        ),
+  State<PremiumBubbleButton> createState() => _PremiumBubbleButtonState();
+}
+
+class _PremiumBubbleButtonState extends State<PremiumBubbleButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _shimmerAnimation;
+  late Animation<double> _glowAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2500),
+    );
+
+    _shimmerAnimation = Tween<double>(begin: -1.5, end: 1.5).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.8, curve: Curves.easeInOut),
       ),
+    );
+
+    _glowAnimation = Tween<double>(begin: 4.0, end: 12.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeInOut,
+      ),
+    );
+
+    if (widget.animate) {
+      _controller.repeat(reverse: true);
+    } else {
+      _controller.repeat(); // Keep shimmer and glow repeating for premium look
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant PremiumBubbleButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animate != oldWidget.animate) {
+      if (widget.animate) {
+        _controller.repeat(reverse: true);
+      } else {
+        _controller.repeat();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return GestureDetector(
+          onTap: widget.onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: widget.animate ? 0.45 : 0.2),
+                  blurRadius: _glowAnimation.value,
+                  spreadRadius: widget.animate ? _glowAnimation.value / 4 : 1,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Stack(
+                children: [
+                  // Monochrome Titanium Gradient Background
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFFFFF), Color(0xFFD4D4D8)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.6),
+                        width: 1.0,
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Trophy icon with a gentle animation
+                        Transform.rotate(
+                          angle: widget.animate ? (0.05 * (_glowAnimation.value - 8) / 4) : 0,
+                          child: const Icon(
+                            Icons.emoji_events_rounded,
+                            color: Colors.black,
+                            size: 14,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          widget.text.toUpperCase(),
+                          style: GoogleFonts.inter(
+                            color: Colors.black,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  
+                  // Shimmer Effect Overlay
+                  Positioned.fill(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return Transform(
+                          transform: Matrix4.translationValues(
+                            _shimmerAnimation.value * constraints.maxWidth,
+                            0.0,
+                            0.0,
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.0),
+                                  Colors.white.withValues(alpha: 0.25),
+                                  Colors.white.withValues(alpha: 0.0),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-class AnimeZigzagPainter extends CustomPainter {
-  final Color fillColor;
-  final List<Color> gradientColors;
+// ── Featured AI Prediction Spotlight Card ──────────────────────────────────────
 
-  AnimeZigzagPainter({
-    required this.fillColor,
-    required this.gradientColors,
+class _FeaturedPredictionSpotlight extends StatelessWidget {
+  final MatchEntity match;
+  final bool isDark;
+
+  const _FeaturedPredictionSpotlight({
+    required this.match,
+    required this.isDark,
   });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(0, 0, size.width, size.height);
-    
-    // Build zigzag path
-    final path = Path();
-    final double left = rect.left + 4;
-    final double top = rect.top + 4;
-    final double right = rect.right - 4;
-    final double bottom = rect.bottom - 4;
-    final double width = right - left;
-    final double height = bottom - top;
+  Widget build(BuildContext context) {
+    final isLive = match.status == MatchStatus.live;
 
-    const int stepsX = 12;
-    const int stepsY = 6;
-    const double spikeHeight = 3.5;
-
-    path.moveTo(left, top);
-
-    // Top edge
-    for (int i = 0; i <= stepsX; i++) {
-      final double x = left + (width * i / stepsX);
-      final double y = top + (i % 2 == 0 ? 0 : -spikeHeight);
-      path.lineTo(x, y);
-    }
-    // Right edge
-    for (int i = 0; i <= stepsY; i++) {
-      final double x = right + (i % 2 == 1 ? spikeHeight : 0);
-      final double y = top + (height * i / stepsY);
-      path.lineTo(x, y);
-    }
-    // Bottom edge
-    for (int i = stepsX; i >= 0; i--) {
-      final double x = left + (width * i / stepsX);
-      final double y = bottom + (i % 2 == 1 ? spikeHeight : 0);
-      path.lineTo(x, y);
-    }
-    // Left edge
-    for (int i = stepsY; i >= 0; i--) {
-      final double x = left + (i % 2 == 0 ? -spikeHeight : 0);
-      final double y = top + (height * i / stepsY);
-      path.lineTo(x, y);
-    }
-    path.close();
-
-    // 1. Draw black cartoon shadow block
-    final shadowPaint = Paint()
-      ..color = Colors.black
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path.shift(const Offset(3.5, 3.5)), shadowPaint);
-
-    // 2. Draw fill with gradient
-    final fillPaint = Paint()
-      ..shader = LinearGradient(
-        colors: gradientColors,
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(rect)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path, fillPaint);
-
-    // 3. Draw thick black border
-    final borderPaint = Paint()
-      ..color = Colors.black
-      ..strokeWidth = 2.2
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.miter;
-    canvas.drawPath(path, borderPaint);
-    
-    // Draw an inner accent highlight line (white) for a glossy manga look
-    final highlightPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.45)
-      ..strokeWidth = 1.0
-      ..style = PaintingStyle.stroke;
-    canvas.drawPath(path.shift(const Offset(1.5, 1.5)), highlightPaint);
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: const Color(0xFF27272A),
+          width: 1,
+        ),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1F1F23), Color(0xFF141417)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
+          children: [
+            // Top Header Pill Badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              color: Colors.white.withValues(alpha: 0.05),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: isLive ? AppColors.success : AppColors.warning,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        isLive ? 'LIVE PREDICTION SPOTLIGHT' : 'FEATURED AI PICK',
+                        style: TextStyle(
+                          color: isLive ? AppColors.success : AppColors.darkTextPrimary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    match.leagueName,
+                    style: const TextStyle(
+                      color: AppColors.darkTextSecondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          children: [
+                            TeamLogo(url: match.homeTeamLogo, size: 42),
+                            const SizedBox(height: 6),
+                            Text(
+                              match.homeTeamName,
+                              style: const TextStyle(
+                                color: AppColors.darkTextPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Column(
+                          children: [
+                            Text(
+                              isLive
+                                  ? '${match.homeScore ?? 0} - ${match.awayScore ?? 0}'
+                                  : 'VS',
+                              style: const TextStyle(
+                                color: AppColors.darkTextPrimary,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            if (isLive && match.minute != null)
+                              Text(
+                                "${match.minute}'",
+                                style: const TextStyle(
+                                  color: AppColors.success,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            TeamLogo(url: match.awayTeamLogo, size: 42),
+                            const SizedBox(height: 6),
+                            Text(
+                              match.awayTeamName,
+                              style: const TextStyle(
+                                color: AppColors.darkTextPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  // Win Probability bar preview (Only shown for LIVE matches)
+                  if (isLive) ...[
+                    (() {
+                      final pred = match.aiPrediction;
+                      final h = (pred?['homeWin'] as num?)?.toInt() ?? 50;
+                      final d = (pred?['draw'] as num?)?.toInt() ?? 25;
+                      final a = (pred?['awayWin'] as num?)?.toInt() ?? 25;
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              const Text('AI Pick Win %: ', style: TextStyle(color: AppColors.darkTextSecondary, fontSize: 11)),
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: SizedBox(
+                                    height: 8,
+                                    child: Row(
+                                      children: [
+                                        Expanded(flex: h, child: Container(color: AppColors.success)),
+                                        Container(width: 2, color: Colors.black),
+                                        Expanded(flex: d, child: Container(color: AppColors.warning)),
+                                        Container(width: 2, color: Colors.black),
+                                        Expanded(flex: a, child: Container(color: AppColors.error)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$h% / $d% / $a%',
+                                style: const TextStyle(color: AppColors.darkTextPrimary, fontSize: 10, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                      );
+                    })(),
+                  ] else ...[
+                    const SizedBox(height: 6),
+                  ],
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context, rootNavigator: true).push(
+                          MaterialPageRoute(
+                            builder: (_) => AiChatPage(match: match),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.smart_toy_rounded, size: 16, color: Colors.black),
+                      label: const Text(
+                        'Get AI Prediction Insight',
+                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 13),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 

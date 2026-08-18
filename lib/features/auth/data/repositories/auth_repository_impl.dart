@@ -46,8 +46,12 @@ class AuthRepositoryImpl implements AuthRepository {
       // 4. POST to /auth/login — backend handles new & existing users identically
       final authResponse = await _remote.login(firebaseIdToken: idToken!);
 
-      // 5. Persist JWT token
+      // 5. Persist JWT access token and refresh token
       await _cache.saveJwt(authResponse.token);
+      await _cache.saveAccessToken(authResponse.token);
+      if (authResponse.refreshToken != null) {
+        await _cache.saveRefreshToken(authResponse.refreshToken!);
+      }
 
       // 6. Attach JWT to every subsequent Dio request
       _dio.options.headers['Authorization'] = 'Bearer ${authResponse.token}';
