@@ -1,11 +1,14 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../../../core/cache/cache_manager.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../firebase_options.dart';
+import '../../../../core/utils/error_extractor.dart';
 import '../../domain/entities/login_result.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
@@ -21,7 +24,13 @@ class AuthRepositoryImpl implements AuthRepository {
     required this._cache,
     required this._dio,
     GoogleSignIn? googleSignIn,
-  }) : _googleSignIn = googleSignIn ?? GoogleSignIn();
+  }) : _googleSignIn = googleSignIn ??
+            GoogleSignIn(
+              clientId: (defaultTargetPlatform == TargetPlatform.iOS ||
+                      defaultTargetPlatform == TargetPlatform.macOS)
+                  ? DefaultFirebaseOptions.ios.iosClientId
+                  : null,
+            );
 
   @override
   Future<Either<Failure, LoginResult>> loginWithGoogle() async {
@@ -63,19 +72,19 @@ class AuthRepositoryImpl implements AuthRepository {
         coinsAwarded: authResponse.coinsAwarded,
       ));
     } on FirebaseAuthException catch (e) {
-      return Left(ServerFailure(message: e.message ?? 'Firebase auth failed'));
+      return Left(ServerFailure(message: ErrorExtractor.extract(e)));
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
         return const Left(UnauthorizedFailure());
       }
       return Left(
         ServerFailure(
-          message: e.message ?? 'Server error',
+          message: ErrorExtractor.extract(e),
           statusCode: e.response?.statusCode,
         ),
       );
     } catch (e) {
-      return Left(ServerFailure(message: 'Unexpected error: $e'));
+      return Left(ServerFailure(message: ErrorExtractor.extract(e)));
     }
   }
 

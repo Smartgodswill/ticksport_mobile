@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/theme_barrel.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/ts_button.dart';
 import '../../../../core/widgets/ts_card.dart';
 import '../../../iap/iap_provider.dart';
@@ -10,6 +11,22 @@ class SubscriptionPage extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<SubscriptionPage> createState() => _SubscriptionPageState();
+}
+
+class _Plan {
+  final String productId;
+  final String label;
+  final String fallbackPrice;
+  final String period;
+  final String? tag;
+
+  const _Plan({
+    required this.productId,
+    required this.label,
+    required this.fallbackPrice,
+    required this.period,
+    this.tag,
+  });
 }
 
 class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
@@ -24,10 +41,10 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       tag: 'Popular',
     ),
     _Plan(
-      productId: 'pro_yearly',
-      label: 'Pro Plan',
-      fallbackPrice: '\$48',
-      period: '/year',
+      productId: 'vip_monthly',
+      label: 'VIP Plan',
+      fallbackPrice: '\$9',
+      period: '/month',
       tag: 'Best Value',
     ),
   ];
@@ -57,10 +74,10 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         .firstOrNull;
 
     if (product == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Product not found in Play Store. Try again shortly.'),
-        backgroundColor: AppColors.error,
-      ));
+      AppToast.showError(
+        context,
+        'Product not found in Store. Try again shortly.',
+      );
       return;
     }
 
@@ -77,23 +94,20 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     // React to purchase outcomes (success/error during an active purchase).
     ref.listen(iapNotifierProvider, (prev, next) {
       if (next.status == IapStatus.success) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(next.successMessage ?? 'Subscription activated!'),
-          backgroundColor: AppColors.brandBlue,
-        ));
+        AppToast.showSuccess(
+          context,
+          next.successMessage ?? 'Subscription activated!',
+        );
         ref.read(iapNotifierProvider.notifier).reset();
         Navigator.of(context).maybePop();
       }
-      // Only show a snackbar for purchase errors (not product-load errors,
+      // Only show a toast for purchase errors (not product-load errors,
       // which are shown inline below).
       final wasBuyAttempt = prev?.products.isNotEmpty ?? false;
       if (next.status == IapStatus.error &&
           next.error != null &&
           wasBuyAttempt) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(next.error!),
-          backgroundColor: AppColors.error,
-        ));
+        AppToast.showError(context, next.error!);
         ref.read(iapNotifierProvider.notifier).reset();
       }
     });
@@ -358,22 +372,4 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       ),
     );
   }
-}
-
-// ── Plan data ─────────────────────────────────────────────────────────────────
-
-class _Plan {
-  final String productId;
-  final String label;
-  final String fallbackPrice;
-  final String period;
-  final String? tag;
-
-  const _Plan({
-    required this.productId,
-    required this.label,
-    required this.fallbackPrice,
-    required this.period,
-    required this.tag,
-  });
 }

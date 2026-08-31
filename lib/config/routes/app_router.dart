@@ -1,4 +1,6 @@
-import 'dart:ui';
+import 'package:ticksport/features/gamification/presentation/pages/rewards_screen.dart';
+import 'package:ticksport/features/gamification/presentation/pages/leaderboard_screen.dart';
+import 'package:ticksport/features/game/presentation/pages/match_predictor_page.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,38 +30,117 @@ import '../../features/game/presentation/pages/games_lobby_page.dart';
 import 'package:ticksport/features/game/presentation/pages/spin_history_page.dart';
 import 'package:ticksport/features/game/presentation/pages/manager_game_page.dart';
 import 'package:ticksport/features/predictions/presentation/pages/predictions_page.dart';
+import 'package:ticksport/features/predictions/presentation/pages/predictions_history_page.dart';
+import 'package:ticksport/features/predictions/presentation/pages/transaction_details_screen.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final notifier = ref.watch(routerNotifierProvider);
+  final notifier = ref.read(routerNotifierProvider);
   return GoRouter(
+    navigatorKey: _rootNavigatorKey,
     initialLocation: RouteNames.splash,
     refreshListenable: notifier,
     redirect: notifier.redirect,
     debugLogDiagnostics: false,
     routes: [
       GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: RouteNames.splash,
         builder: (context, state) => const SplashPage(),
       ),
       GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: RouteNames.forceUpdate,
         builder: (context, state) => const ForceUpdatePage(),
       ),
       GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: RouteNames.login,
         builder: (context, state) => const LoginPage(),
       ),
       GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: RouteNames.register,
         builder: (context, state) => const RegisterPage(),
       ),
       GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: RouteNames.newsDetail,
         builder: (context, state) =>
             NewsDetailScreen(newsItem: state.extra as NewsEntity),
       ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.matchDetail,
+        builder: (context, state) => MatchDetailPage(
+          matchId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.spinGame,
+        builder: (context, state) => const GamePage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.spinHistory,
+        builder: (context, state) => const SpinHistoryPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.managerGame,
+        builder: (context, state) => const ManagerGamePage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.matchPredictor,
+        builder: (context, state) => const MatchPredictorPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.rewards,
+        builder: (context, state) => const RewardsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.leaderboard,
+        builder: (context, state) => const LeaderboardScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.predictions,
+        builder: (context, state) => const PredictionsHistoryPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.transactions,
+        builder: (context, state) => const PredictionsPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.transactionDetails,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? (state.extra as String? ?? '');
+          return TransactionDetailsScreen(transactionId: id);
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.packages,
+        builder: (context, state) => const PackagesPage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.tournaments,
+        builder: (context, state) => const TournamentListPage(),
+      ),
+      GoRoute(
+        path: RouteNames.subscription,
+        redirect: (context, state) => RouteNames.packages,
+      ),
 
-      // Main shell — 4 tabs
+      // Main shell — 4 tabs (Home, News, Games, Profile)
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             _MainShell(navigationShell: navigationShell),
@@ -82,52 +163,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   appBar: AppBar(title: const Text('News')),
                   body: const NewsTab(),
                 ),
-                routes: [
-                  GoRoute(
-                    path: ':id',
-                    builder: (context, state) => MatchDetailPage(
-                      matchId: state.pathParameters['id'] ?? '',
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
-          // 2 – Predictions / Transactions
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: RouteNames.predictions,
-                builder: (context, state) => const PredictionsPage(),
-              ),
-            ],
-          ),
-          // 3 – Games lobby
+          // 2 – Games lobby
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: RouteNames.game,
                 builder: (context, state) => const GamesLobbyPage(),
-                routes: [
-                  GoRoute(
-                    path: 'spinner',
-                    builder: (context, state) => const GamePage(),
-                    routes: [
-                      GoRoute(
-                        path: 'history',
-                        builder: (context, state) => const SpinHistoryPage(),
-                      ),
-                    ],
-                  ),
-                  GoRoute(
-                    path: 'manager',
-                    builder: (context, state) => const ManagerGamePage(),
-                  ),
-                ],
               ),
             ],
           ),
-          // 4 – Profile
+          // 3 – Profile
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -137,20 +185,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
-      ),
-
-      // Top-level routes (outside shell)
-      GoRoute(
-        path: RouteNames.packages,
-        builder: (context, state) => const PackagesPage(),
-      ),
-      GoRoute(
-        path: RouteNames.tournaments,
-        builder: (context, state) => const TournamentListPage(),
-      ),
-      GoRoute(
-        path: RouteNames.subscription,
-        redirect: (context, state) => RouteNames.packages,
       ),
     ],
   );
@@ -276,121 +310,82 @@ class _MainShellState extends ConsumerState<_MainShell> {
     // Keep the ad dialog config provider warm
     ref.watch(adDialogProvider);
 
-    final bottomPad = MediaQuery.of(context).padding.bottom;
     return Scaffold(
-      resizeToAvoidBottomInset: false,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Stack(
-        children: [
-          // Push content up so it doesn't hide under floating nav
-          MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              padding: MediaQuery.of(context).padding.copyWith(
-                bottom: bottomPad + 84,
-              ),
-            ),
-            child: widget.navigationShell,
-          ),
-          // Floating nav bar
-          Positioned(
-            bottom: bottomPad + 10,
-            left: 16,
-            right: 16,
-            child: _FloatingNavBar(
-              currentIndex: widget.navigationShell.currentIndex,
-              onTap: widget.navigationShell.goBranch,
-            ),
-          ),
-        ],
+      body: widget.navigationShell,
+      bottomNavigationBar: _StandardNavBar(
+        currentIndex: widget.navigationShell.currentIndex,
+        onTap: widget.navigationShell.goBranch,
       ),
     );
   }
 }
 
-// ── Floating nav bar ──────────────────────────────────────────────────────────
+// ── Standard docked nav bar ───────────────────────────────────────────────────
 
-class _FloatingNavBar extends StatelessWidget {
+class _StandardNavBar extends StatelessWidget {
   final int currentIndex;
   final void Function(int) onTap;
 
-  const _FloatingNavBar(
-      {required this.currentIndex, required this.onTap});
+  const _StandardNavBar({
+    required this.currentIndex,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(30),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          height: 68,
-          decoration: BoxDecoration(
-            color: const Color(0xFF141417).withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(
-              color: const Color(0xFF27272A),
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.6),
-                blurRadius: 32,
-                offset: const Offset(0, 8),
-              ),
-            ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppColors.darkSurface : Colors.white;
+    final borderColor = isDark ? AppColors.darkBorder : const Color(0xFFE4E4E7);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border(
+          top: BorderSide(
+            color: borderColor,
+            width: 1,
           ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.home_rounded,
-                  activeIcon: Icons.home_rounded,
-                  label: 'Home',
-                  index: 0,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                ),
+              _NavItem(
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home_rounded,
+                label: 'Home',
+                index: 0,
+                currentIndex: currentIndex,
+                onTap: onTap,
               ),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.newspaper_outlined,
-                  activeIcon: Icons.newspaper_rounded,
-                  label: 'News',
-                  index: 1,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                ),
+              _NavItem(
+                icon: Icons.newspaper_outlined,
+                activeIcon: Icons.newspaper_rounded,
+                label: 'News',
+                index: 1,
+                currentIndex: currentIndex,
+                onTap: onTap,
               ),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.history_toggle_off_rounded,
-                  activeIcon: Icons.history_rounded,
-                  label: 'Transactions',
-                  index: 2,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                ),
+              _NavItem(
+                icon: Icons.stadium_outlined,
+                activeIcon: Icons.stadium_rounded,
+                label: 'Fan Zone',
+                index: 2,
+                currentIndex: currentIndex,
+                onTap: onTap,
               ),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.sports_esports_outlined,
-                  activeIcon: Icons.sports_esports,
-                  label: 'Games',
-                  index: 3,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                ),
-              ),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.person_outline_rounded,
-                  activeIcon: Icons.person_rounded,
-                  label: 'Profile',
-                  index: 4,
-                  currentIndex: currentIndex,
-                  onTap: onTap,
-                ),
+              _NavItem(
+                icon: Icons.person_outline_rounded,
+                activeIcon: Icons.person_rounded,
+                label: 'Profile',
+                index: 3,
+                currentIndex: currentIndex,
+                onTap: onTap,
               ),
             ],
           ),
@@ -419,44 +414,31 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isActive = index == currentIndex;
-    final activeColor = AppColors.brandBlue;
-    final inactiveColor = AppColors.darkTextSecondary;
+    final activeColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final inactiveColor = isDark ? AppColors.darkTextSecondary : const Color(0xFF71717A);
 
-    return GestureDetector(
-      onTap: () => onTap(index),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        height: 68,
+    return Expanded(
+      child: InkWell(
+        onTap: () => onTap(index),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Icon with subtle active pill background
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(
-                color: isActive
-                    ? Colors.white.withValues(alpha: 0.12)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                isActive ? activeIcon : icon,
-                color: isActive ? activeColor : inactiveColor,
-                size: 22,
-              ),
+            Icon(
+              isActive ? activeIcon : icon,
+              color: isActive ? activeColor : inactiveColor,
+              size: 24,
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: isActive ? activeColor : inactiveColor,
-                fontSize: 10,
-                fontWeight:
-                    isActive ? FontWeight.w700 : FontWeight.w400,
+                fontSize: 11,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ],

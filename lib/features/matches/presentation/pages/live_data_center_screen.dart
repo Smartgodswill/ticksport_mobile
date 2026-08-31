@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:fl_chart/fl_chart.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/match_entity.dart';
@@ -69,9 +69,7 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
         ],
       ),
       body: liveAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.brandBlue),
-        ),
+        loading: () => _buildShimmerLoading(isDark, cardBg, textPrimary, textSecondary),
         error: (err, stack) => Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -94,13 +92,35 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
           final events = (data['events'] as List<dynamic>?) ?? [];
           final statsRaw = data['stats'];
           final lineups = (data['lineups'] as List<dynamic>?) ?? [];
-          final isLive = data['isLive'] as bool? ?? (widget.match.status == MatchStatus.live);
+          
+          final matchDetail = data['match'] is Map ? (data['match'] as Map) : null;
+          final goals = matchDetail?['goals'] is Map ? (matchDetail!['goals'] as Map) : null;
+          final statusMap = matchDetail?['status'] is Map ? (matchDetail!['status'] as Map) : null;
 
-          // Extract score & minute from live data or fall back to match entity
-          final matchDetail = data['match'];
-          final homeScore = matchDetail?.homeScore ?? widget.match.homeScore ?? 0;
-          final awayScore = matchDetail?.awayScore ?? widget.match.awayScore ?? 0;
-          final minuteStr = matchDetail?.minute ?? widget.match.minute ?? (isLive ? 'LIVE' : 'FT');
+          int? parseScore(dynamic val) {
+            if (val == null) return null;
+            if (val is int) return val;
+            if (val is num) return val.toInt();
+            return int.tryParse(val.toString());
+          }
+
+          final homeScore = parseScore(goals?['home'] ?? matchDetail?['home_score'] ?? matchDetail?['homeScore']) ?? widget.match.homeScore ?? 0;
+          final awayScore = parseScore(goals?['away'] ?? matchDetail?['away_score'] ?? matchDetail?['awayScore']) ?? widget.match.awayScore ?? 0;
+
+          final elapsed = statusMap?['elapsed']?.toString();
+          final shortStatus = statusMap?['short']?.toString();
+
+          bool isLive = data['isLive'] as bool? ?? (widget.match.status == MatchStatus.live);
+          if (shortStatus != null && shortStatus.isNotEmpty) {
+            final s = shortStatus.toUpperCase();
+            if (s == '1H' || s == '2H' || s == 'HT' || s == 'ET' || s == 'BT' || s == 'P' || s == 'LIVE' || s == 'INT') {
+              isLive = true;
+            } else if (s == 'FT' || s == 'AET' || s == 'PEN' || s == 'CANC' || s == 'PST') {
+              isLive = false;
+            }
+          }
+
+          final minuteStr = (elapsed != null && elapsed.isNotEmpty ? elapsed : shortStatus) ?? widget.match.minute ?? (isLive ? 'LIVE' : 'FT');
 
           return Column(
             children: [
@@ -247,6 +267,69 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
     );
   }
 
+  // ── 0. Shimmer Loading ─────────────────────────────────────────────────────
+  Widget _buildShimmerLoading(
+    bool isDark,
+    Color cardBg,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final baseColor = isDark ? const Color(0xFF1E1E24) : const Color(0xFFE2E8F0);
+    final highlightColor = isDark ? const Color(0xFF2E2E38) : const Color(0xFFF1F5F9);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          // Shimmer Score Banner
+          Shimmer.fromColors(
+            baseColor: baseColor,
+            highlightColor: highlightColor,
+            child: Container(
+              height: 160,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Shimmer Tab bar placeholder
+          Shimmer.fromColors(
+            baseColor: baseColor,
+            highlightColor: highlightColor,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Container(width: 80, height: 28, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8))),
+                Container(width: 80, height: 28, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8))),
+                Container(width: 80, height: 28, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8))),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          // Shimmer List Items
+          ...List.generate(4, (index) => Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Shimmer.fromColors(
+              baseColor: baseColor,
+              highlightColor: highlightColor,
+              child: Container(
+                height: 64,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          )),
+        ],
+      ),
+    );
+  }
+
   // ── 1. Timeline Tab ────────────────────────────────────────────────────────
   Widget _buildTimelineTab(
     List<dynamic> events,
@@ -274,12 +357,18 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
       padding: const EdgeInsets.all(16),
       itemCount: events.length,
       itemBuilder: (context, index) {
-        final ev = events[index] as Map<String, dynamic>;
-        final elapsed = ev['time']?['elapsed'] ?? ev['elapsed'] ?? index + 1;
+        final evRaw = events[index];
+        if (evRaw is! Map) return const SizedBox.shrink();
+        final ev = evRaw;
+        final timeMap = ev['time'] is Map ? (ev['time'] as Map) : null;
+        final elapsed = timeMap?['elapsed'] ?? ev['elapsed'] ?? index + 1;
         final type = (ev['type'] ?? ev['detail'] ?? '').toString().toLowerCase();
-        final teamName = ev['team']?['name'] ?? '';
-        final playerName = ev['player']?['name'] ?? ev['detail'] ?? 'Match Event';
-        final assistName = ev['assist']?['name'];
+        final teamMap = ev['team'] is Map ? (ev['team'] as Map) : null;
+        final teamName = teamMap?['name']?.toString() ?? ev['team_name']?.toString() ?? '';
+        final playerMap = ev['player'] is Map ? (ev['player'] as Map) : null;
+        final playerName = playerMap?['name']?.toString() ?? ev['player_name']?.toString() ?? ev['detail']?.toString() ?? 'Match Event';
+        final assistMap = ev['assist'] is Map ? (ev['assist'] as Map) : null;
+        final assistName = assistMap?['name']?.toString() ?? ev['assist_name']?.toString();
 
         IconData icon = Icons.sports_soccer;
         Color iconColor = AppColors.brandBlue;
@@ -399,111 +488,75 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
     Map<String, String> homeStats = {};
     Map<String, String> awayStats = {};
 
-    if (statsRaw is Map && statsRaw['response'] is List) {
-      final list = statsRaw['response'] as List;
+    if (statsRaw is Map && statsRaw["response"] is List) {
+      final list = statsRaw["response"] as List;
       if (list.isNotEmpty) {
         final homeObj = list[0];
-        if (homeObj['statistics'] is List) {
-          for (var s in homeObj['statistics']) {
-            homeStats[s['type']?.toString() ?? ''] = s['value']?.toString() ?? '0';
+        if (homeObj is Map && homeObj["statistics"] is List) {
+          for (var s in homeObj["statistics"]) {
+            if (s is Map && s["value"] != null) {
+              homeStats[s["type"]?.toString() ?? ""] = s["value"].toString();
+            }
           }
         }
       }
       if (list.length > 1) {
         final awayObj = list[1];
-        if (awayObj['statistics'] is List) {
-          for (var s in awayObj['statistics']) {
-            awayStats[s['type']?.toString() ?? ''] = s['value']?.toString() ?? '0';
+        if (awayObj is Map && awayObj["statistics"] is List) {
+          for (var s in awayObj["statistics"]) {
+            if (s is Map && s["value"] != null) {
+              awayStats[s["type"]?.toString() ?? ""] = s["value"].toString();
+            }
           }
         }
       }
     }
 
+    if (homeStats.isEmpty && awayStats.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.bar_chart_outlined, size: 48, color: Colors.grey),
+            const SizedBox(height: 12),
+            Text(
+              "Live statistics not available for this match yet",
+              style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
+            ),
+          ],
+        ),
+      );
+    }
+
     final statKeys = [
-      'Ball Possession',
-      'Total Shots',
-      'Shots on Goal',
-      'Corner Kicks',
-      'Fouls',
-      'Passes %',
+      "Ball Possession",
+      "Total Shots",
+      "Shots on Goal",
+      "Corner Kicks",
+      "Fouls",
+      "Passes %",
     ];
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          // Pressure Momentum Chart Header
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF18181B) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isDark ? const Color(0xFF27272A) : Colors.black.withValues(alpha: 0.06),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.show_chart, color: AppColors.brandBlue, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'MATCH PRESSURE MOMENTUM',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: AppColors.brandBlue,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 120,
-                  child: LineChart(
-                    LineChartData(
-                      gridData: const FlGridData(show: false),
-                      titlesData: const FlTitlesData(show: false),
-                      borderData: FlBorderData(show: false),
-                      lineBarsData: [
-                        LineChartBarData(
-                          spots: const [
-                            FlSpot(0, 50),
-                            FlSpot(15, 65),
-                            FlSpot(30, 40),
-                            FlSpot(45, 75),
-                            FlSpot(60, 55),
-                            FlSpot(75, 80),
-                            FlSpot(90, 70),
-                          ],
-                          isCurved: true,
-                          color: AppColors.brandBlue,
-                          barWidth: 3,
-                          isStrokeCapRound: true,
-                          belowBarData: BarAreaData(
-                            show: true,
-                            color: AppColors.brandBlue.withValues(alpha: 0.15),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
           // Stats Comparison List
           ...statKeys.map((key) {
-            final homeVal = homeStats[key] ?? '50%';
-            final awayVal = awayStats[key] ?? '50%';
+            final homeVal = homeStats[key] ?? "0";
+            final awayVal = awayStats[key] ?? "0";
 
-            final hNum = double.tryParse(homeVal.replaceAll('%', '')) ?? 50;
-            final aNum = double.tryParse(awayVal.replaceAll('%', '')) ?? 50;
+            final hNum = double.tryParse(homeVal.replaceAll("%", "")) ?? 0;
+            final aNum = double.tryParse(awayVal.replaceAll("%", "")) ?? 0;
             final total = (hNum + aNum) == 0 ? 1.0 : (hNum + aNum);
-            final homeRatio = (hNum / total).clamp(0.05, 0.95);
+            final homeRatio = (hNum + aNum) == 0 ? 0.5 : (hNum / total).clamp(0.05, 0.95);
+
+            final homeDisplay = homeVal.contains("%") || key.contains("%") || key.contains("Possession")
+                ? (homeVal.endsWith("%") ? homeVal : "$homeVal%")
+                : homeVal;
+            final awayDisplay = awayVal.contains("%") || key.contains("%") || key.contains("Possession")
+                ? (awayVal.endsWith("%") ? awayVal : "$awayVal%")
+                : awayVal;
 
             return Padding(
               padding: const EdgeInsets.only(bottom: 14),
@@ -512,9 +565,9 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(homeVal, style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary)),
+                      Text(homeDisplay, style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary)),
                       Text(key, style: TextStyle(fontSize: 12, color: textSecondary, fontWeight: FontWeight.w600)),
-                      Text(awayVal, style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary)),
+                      Text(awayDisplay, style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary)),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -568,14 +621,16 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
         ),
       );
     }
-
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: lineups.length,
       itemBuilder: (context, index) {
-        final teamObj = lineups[index] as Map<String, dynamic>;
-        final teamName = teamObj['team']?['name'] ?? 'Team';
-        final formation = teamObj['formation'] ?? '4-3-3';
+        final teamRaw = lineups[index];
+        if (teamRaw is! Map) return const SizedBox.shrink();
+        final teamObj = teamRaw;
+        final teamSub = teamObj['team'] is Map ? (teamObj['team'] as Map) : null;
+        final teamName = teamSub?['name']?.toString() ?? teamObj['name']?.toString() ?? 'Team';
+        final formation = teamObj['formation']?.toString() ?? '4-3-3';
         final startXI = (teamObj['startXI'] as List<dynamic>?) ?? [];
 
         return Container(
@@ -599,7 +654,7 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.brandBlue.withValues(alpha: 0.15),
+                       color: AppColors.brandBlue.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -611,10 +666,11 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
               ),
               const Divider(height: 20),
               ...startXI.map((p) {
-                final player = p['player'] ?? {};
-                final number = player['number'] ?? '-';
-                final name = player['name'] ?? 'Player';
-                final pos = player['pos'] ?? '';
+                if (p is! Map) return const SizedBox.shrink();
+                final player = p['player'] is Map ? (p['player'] as Map) : p;
+                final number = player['number']?.toString() ?? '-';
+                final name = player['name']?.toString() ?? 'Player';
+                final pos = player['pos']?.toString() ?? '';
 
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -629,7 +685,7 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
                           shape: BoxShape.circle,
                         ),
                         child: Text(
-                          '$number',
+                          number,
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.brandBlue),
                         ),
                       ),

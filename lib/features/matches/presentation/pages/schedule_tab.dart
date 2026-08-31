@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/error_extractor.dart';
 import '../providers/matches_provider.dart';
 import '../providers/search_provider.dart';
 import '../widgets/date_strip.dart';
@@ -30,6 +31,7 @@ class _ScheduleTabState extends ConsumerState<ScheduleTab> {
   Widget build(BuildContext context) {
     final fixturesAsync = ref.watch(fixturesProvider(_selectedDate));
     final query = ref.watch(matchSearchQueryProvider).toLowerCase().trim();
+    final selectedLeague = ref.watch(selectedLeagueFilterProvider);
 
     return Column(
       children: [
@@ -48,18 +50,21 @@ class _ScheduleTabState extends ConsumerState<ScheduleTab> {
             child: fixturesAsync.when(
               loading: () => const ShimmerList(),
               error: (e, _) => _centered(
-                icon: Icons.error_outline_rounded,
-                message: 'Failed to load fixtures',
+                icon: Icons.wifi_off_rounded,
+                message: ErrorExtractor.extract(e),
+                onRetry: () => ref.invalidate(fixturesProvider(_selectedDate)),
               ),
               data: (allMatches) {
-                final matches = query.isEmpty
-                    ? allMatches
-                    : allMatches
-                        .where((m) =>
-                            m.homeTeamName.toLowerCase().contains(query) ||
-                            m.awayTeamName.toLowerCase().contains(query) ||
-                            m.leagueName.toLowerCase().contains(query))
-                        .toList();
+                var matches = allMatches;
+                if (selectedLeague != 'All Matches' && selectedLeague != 'All') {
+                  matches = matches.where((m) => m.leagueName.toLowerCase().contains(selectedLeague.toLowerCase())).toList();
+                }
+                if (query.isNotEmpty) {
+                  matches = matches.where((m) =>
+                      m.homeTeamName.toLowerCase().contains(query) ||
+                      m.awayTeamName.toLowerCase().contains(query) ||
+                      m.leagueName.toLowerCase().contains(query)).toList();
+                }
 
                 if (matches.isEmpty) {
                   return _centered(
@@ -73,13 +78,23 @@ class _ScheduleTabState extends ConsumerState<ScheduleTab> {
                 }
                 final groups = groupByLeague(matches);
                 return ListView.builder(
-                  padding: EdgeInsets.fromLTRB(16, 4, 16, 16 + MediaQuery.of(context).padding.bottom),
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    4,
+                    16,
+                    16 + MediaQuery.of(context).padding.bottom,
+                  ),
                   itemCount: groups.length,
                   itemBuilder: (_, i) {
                     final league = groups.keys.elementAt(i);
                     final leagueMatches = groups[league]!;
                     return _LeagueGroup(
-                        league: league, matches: leagueMatches);
+                      league: league,
+                      matches: leagueMatches,
+                    );
                   },
                 );
               },
@@ -90,30 +105,70 @@ class _ScheduleTabState extends ConsumerState<ScheduleTab> {
     );
   }
 
-  Widget _centered({required IconData icon, required String message}) {
+  Widget _centered({
+    required IconData icon,
+    required String message,
+    VoidCallback? onRetry,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return CustomScrollView(
       slivers: [
         SliverFillRemaining(
+          hasScrollBody: false,
           child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon,
-                    size: 48,
-                    color: isDark
-                        ? AppColors.darkTextTertiary
-                        : AppColors.lightTextTertiary),
-                const SizedBox(height: 12),
-                Text(
-                  message,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.lightTextSecondary,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.05)
+                          : Colors.black.withValues(alpha: 0.04),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        icon,
+                        size: 32,
+                        color: isDark
+                            ? AppColors.darkTextTertiary
+                            : AppColors.lightTextTertiary,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Text(
+                    message,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.lightTextSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (onRetry != null) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: onRetry,
+                      icon: const Icon(Icons.refresh_rounded, size: 16),
+                      label: const Text('Try Again'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.brandBlue,
+                        side: BorderSide(
+                          color: AppColors.brandBlue.withValues(alpha: 0.4),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),

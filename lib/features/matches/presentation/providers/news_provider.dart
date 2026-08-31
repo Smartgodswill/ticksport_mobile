@@ -14,18 +14,16 @@ class NewsState {
   final bool isRefreshing;
   final String? error;
   final int currentPage;
-  final bool isRefreshed;
 
   const NewsState({
     this.items = const [],
-    this.page = 0,
+    this.page = 1,
     this.hasMore = true,
     this.isLoading = false,
     this.isLoadingMore = false,
     this.isRefreshing = false,
     this.error,
     this.currentPage = 1,
-    this.isRefreshed = false,
   });
 
   NewsState copyWith({
@@ -37,7 +35,6 @@ class NewsState {
     bool? isRefreshing,
     String? error,
     int? currentPage,
-    bool? isRefreshed,
   }) =>
       NewsState(
         items: items ?? this.items,
@@ -48,7 +45,6 @@ class NewsState {
         isRefreshing: isRefreshing ?? this.isRefreshing,
         error: error,
         currentPage: currentPage ?? this.currentPage,
-        isRefreshed: isRefreshed ?? this.isRefreshed,
       );
 }
 
@@ -63,12 +59,12 @@ class NewsNotifier extends StateNotifier<NewsState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final result = await _datasource.getNews(page: 1);
-      state = NewsState(
+      state = state.copyWith(
         items: result.items,
-        page: result.page,
-        hasMore: false,
+        page: 1,
+        hasMore: result.hasMore,
+        isLoading: false,
         currentPage: 1,
-        isRefreshed: true,
       );
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
@@ -76,27 +72,55 @@ class NewsNotifier extends StateNotifier<NewsState> {
   }
 
   Future<void> loadMore() async {
-    // Local pagination handles all items once refreshed
+    if (state.isLoadingMore || !state.hasMore || state.isLoading) return;
+    state = state.copyWith(isLoadingMore: true);
+    try {
+      final nextPage = state.page + 1;
+      final result = await _datasource.getNews(page: nextPage);
+      if (result.items.isEmpty) {
+        state = state.copyWith(hasMore: false, isLoadingMore: false);
+        return;
+      }
+
+      final existingIds = state.items.map((i) => i.id).toSet();
+      final newUnique = result.items.where((i) => !existingIds.contains(i.id)).toList();
+
+      state = state.copyWith(
+        items: [...state.items, ...newUnique],
+        page: nextPage,
+        hasMore: result.hasMore && newUnique.isNotEmpty,
+        isLoadingMore: false,
+      );
+    } catch (e) {
+      state = state.copyWith(isLoadingMore: false);
+    }
   }
 
   Future<void> refresh() async {
     state = state.copyWith(isRefreshing: true, error: null);
     try {
       final result = await _datasource.getNews(page: 1, refresh: true);
-      state = NewsState(
-        items: result.items,
-        page: result.page,
-        hasMore: false,
-        currentPage: 1,
-        isRefreshed: true,
-      );
-    } catch (e) {
-      state = state.copyWith(isRefreshing: false, error: e.toString());
+      if (result.items.isNotEmpty) {
+        state = state.copyWith(
+          items: result.items,
+          page: 1,
+          hasMore: result.hasMore,
+          isRefreshing: false,
+          currentPage: 1,
+        );
+      } else {
+        // Keep initial/existing items if empty returned
+        state = state.copyWith(isRefreshing: false);
+      }
+    } catch (_) {
+      // Fallback: keep existing news items on error without crashing or clearing feed
+      state = state.copyWith(isRefreshing: false);
     }
   }
 
   void changePage(int newPage) {
-    final maxPage = (state.items.length / 5).ceil();
+    const pageSize = 10;
+    final maxPage = (state.items.length / pageSize).ceil();
     final targetPage = newPage.clamp(1, maxPage == 0 ? 1 : maxPage);
     state = state.copyWith(currentPage: targetPage);
   }

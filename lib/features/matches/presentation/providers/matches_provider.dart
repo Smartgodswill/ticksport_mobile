@@ -55,3 +55,6 @@ final matchLiveCenterProvider = FutureProvider.family<WatchMatchResult?, String>
     return null;
   }
 });
+
+
+final selectedLeagueFilterProvider = StateProvider<String>((ref) => 'All Matches');

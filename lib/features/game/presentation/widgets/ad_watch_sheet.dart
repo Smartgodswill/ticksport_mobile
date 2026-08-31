@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/providers/user_status_provider.dart';
 import '../../../../core/services/ads/ads_service.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../providers/spin_provider.dart';
 
 // Each top-up option: spin coins received = wallet coins deducted (1:1)
@@ -86,11 +87,10 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
         if (mounted) {
           setState(() => _isProcessing = false);
           if (success) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('🎉 Ad watched! +5 Spin Coins credited.'),
-                backgroundColor: AppColors.brandBlue,
-              ),
+            AppToast.showSuccess(
+              context,
+              'Ad watched! +5 Spin Coins credited.',
+              title: 'Reward Earned',
             );
           }
         }
@@ -105,11 +105,10 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
       onAdFailed: (error) {
         if (mounted) {
           setState(() => _isProcessing = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('❌ Ad failed to load: $error'),
-              backgroundColor: AppColors.error,
-            ),
+          AppToast.showError(
+            context,
+            'Ad failed to load: $error',
+            title: 'Ad Error',
           );
         }
       },
@@ -123,11 +122,10 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
       setState(() => _isProcessing = false);
       if (success) {
         ref.read(userStatusProvider.notifier).refresh();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('🎉 +$coins Spin Coins added from your wallet!'),
-            backgroundColor: AppColors.brandBlue,
-          ),
+        AppToast.showSuccess(
+          context,
+          '+$coins Spin Coins added from your wallet!',
+          title: 'Conversion Complete',
         );
       }
     }
@@ -330,8 +328,8 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: hasReachedAdLimit
                             ? (isDark ? AppColors.darkElevated : Colors.grey.shade300)
-                            : AppColors.brandBlue,
-                        foregroundColor: hasReachedAdLimit ? textSecondary : Colors.white,
+                            : Colors.white,
+                        foregroundColor: hasReachedAdLimit ? textSecondary : Colors.black,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -343,14 +341,14 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2),
+                                  color: Colors.black, strokeWidth: 2),
                             )
                           : Icon(
                               hasReachedAdLimit
                                   ? Icons.block
                                   : Icons.play_circle_filled,
                               size: 24,
-                              color: hasReachedAdLimit ? textSecondary : Colors.white,
+                              color: hasReachedAdLimit ? textSecondary : Colors.black,
                             ),
                       label: Text(
                         _isProcessing
@@ -360,7 +358,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                                 : 'Watch Ad (+5 Spin Coins)',
                         style: AppTextStyles.bodyLarge.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: hasReachedAdLimit ? textSecondary : Colors.white,
+                          color: hasReachedAdLimit ? textSecondary : Colors.black,
                         ),
                       ),
                     ),
@@ -434,13 +432,12 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: canAfford
-                                ? AppColors.brandBlue
-                                    .withValues(alpha: 0.5)
+                                ? Colors.white.withValues(alpha: 0.35)
                                 : border,
                             width: canAfford ? 1.5 : 1,
                           ),
                           color: canAfford
-                              ? AppColors.brandBlue.withValues(alpha: 0.05)
+                              ? Colors.white.withValues(alpha: 0.05)
                               : Colors.transparent,
                         ),
                         child: Row(
@@ -485,12 +482,12 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: canAfford
-                                    ? AppColors.brandBlue
+                                    ? Colors.white
                                     : (isDark
                                         ? AppColors.darkElevated
                                         : Colors.grey.shade200),
                                 foregroundColor: canAfford
-                                    ? Colors.white
+                                    ? Colors.black
                                     : textSecondary,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
@@ -508,7 +505,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                                       height: 16,
                                       child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.white),
+                                          color: Colors.black),
                                     )
                                   : Text(
                                       canAfford ? 'Buy' : 'Low funds',
@@ -516,7 +513,7 @@ class _AdWatchSheetState extends ConsumerState<AdWatchSheet> {
                                           AppTextStyles.labelMedium.copyWith(
                                         fontWeight: FontWeight.bold,
                                         color: canAfford
-                                            ? Colors.white
+                                            ? Colors.black
                                             : textSecondary,
                                       ),
                                     ),

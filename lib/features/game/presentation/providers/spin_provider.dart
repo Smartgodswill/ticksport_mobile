@@ -1,9 +1,9 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/spin_balance_model.dart';
 import '../../data/models/spin_result_model.dart';
 import '../../data/datasources/spin_datasource.dart';
 import '../../../../core/providers/user_status_provider.dart';
+import '../../../../core/utils/error_extractor.dart';
 
 class SpinState {
   final SpinBalanceModel? balance;
@@ -59,14 +59,7 @@ class SpinNotifier extends StateNotifier<SpinState> {
   }
 
   String _parseError(dynamic e) {
-    if (e is DioException) {
-      if (e.response?.data != null && e.response?.data is Map) {
-        final msg = e.response?.data['message'];
-        if (msg != null) return msg.toString();
-      }
-      return e.message ?? 'Network error occurred';
-    }
-    return e.toString();
+    return ErrorExtractor.extract(e);
   }
 
   Future<void> refreshBalance() async {

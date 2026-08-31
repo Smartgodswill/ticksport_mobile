@@ -6,12 +6,16 @@ class CoinDisplayWidget extends StatelessWidget {
   final int coins;
   final int freeSpins;
   final bool canSpinFree;
+  final int bubbleCoins;
+  final VoidCallback? onBubbleTap;
 
   const CoinDisplayWidget({
     super.key,
     required this.coins,
     required this.freeSpins,
     required this.canSpinFree,
+    required this.bubbleCoins,
+    this.onBubbleTap,
   });
 
   @override
@@ -20,106 +24,197 @@ class CoinDisplayWidget extends StatelessWidget {
     final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: cardBg.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(16),
+        color: cardBg.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderColor, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Coin balance chip
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFC0C0C0).withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Image.asset(
-                  'assets/images/png/spinicons.png',
-                  width: 24,
-                  height: 24,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Spin Coins',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                    ),
+          // ── 1. Spin Coins ──────────────────────────────────────────
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFC0C0C0).withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
                   ),
-                  Text(
-                    '$coins',
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: textPrimary,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  padding: const EdgeInsets.all(5),
+                  child: Image.asset(
+                    'assets/images/png/spinicons.png',
+                    fit: BoxFit.contain,
                   ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Spin Coins',
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: textSecondary,
+                          fontSize: 10,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        '$coins',
+                        style: AppTextStyles.titleMedium.copyWith(
+                          color: textPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
 
-          // Divider
+          // Divider 1
           Container(
             height: 32,
-            width: 1.5,
+            width: 1,
             color: borderColor,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
           ),
 
-          // Free spins chip
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: canSpinFree
-                      ? AppColors.brandBlue.withValues(alpha: 0.15)
-                      : AppColors.error.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
+          // ── 2. Free Spin ───────────────────────────────────────────
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: canSpinFree
+                        ? AppColors.brandBlue.withValues(alpha: 0.15)
+                        : const Color(0xFF27272A),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.autorenew_rounded,
+                    color: canSpinFree ? AppColors.brandBlue : textSecondary,
+                    size: 20,
+                  ),
                 ),
-                child: Icon(
-                  Icons.rotate_right,
-                  color: canSpinFree ? AppColors.brandBlue : AppColors.error,
-                  size: 24,
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Free Spin',
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: textSecondary,
+                          fontSize: 10,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        canSpinFree
+                            ? 'Available'
+                            : (freeSpins > 0 ? '$freeSpins Left' : 'Used'),
+                        style: AppTextStyles.titleSmall.copyWith(
+                          color: canSpinFree ? AppColors.brandBlue : textSecondary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
+            ),
+          ),
 
-              const SizedBox(width: 10),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Daily Spin',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+          // Divider 2
+          Container(
+            height: 32,
+            width: 1,
+            color: borderColor,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+
+          // ── 3. Bubble Coin ─────────────────────────────────────────
+          Expanded(
+            child: InkWell(
+              onTap: onBubbleTap,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: Colors.lightBlueAccent.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.lightBlueAccent.withValues(alpha: 0.4),
+                          width: 1,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        '🫧',
+                        style: TextStyle(fontSize: 17),
+                      ),
                     ),
-                  ),
-                  Text(
-                    canSpinFree ? 'Available' : 'Used',
-                    style: AppTextStyles.titleMedium.copyWith(
-                      color: canSpinFree ? AppColors.brandBlue : AppColors.error,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Bubble Coin',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: textSecondary,
+                              fontSize: 10,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            '$bubbleCoins',
+                            style: AppTextStyles.titleMedium.copyWith(
+                              color: Colors.lightBlueAccent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
         ],
       ),

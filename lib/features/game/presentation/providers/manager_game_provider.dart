@@ -164,6 +164,21 @@ class ManagerGameNotifier extends StateNotifier<ManagerGameState> {
     }
   }
 
+  Future<void> cancelMatch(String matchId) async {
+    try {
+      await _ds.cancelMatch(matchId);
+      final newStatus = await _ds.getStatus();
+      state = state.copyWith(
+        status: newStatus,
+        clearActiveMatch: true,
+        clearLastActionResult: true,
+        clearLastResult: true,
+        isSimulating: false,
+      );
+      _ref.read(userStatusProvider.notifier).refresh();
+    } catch (_) {}
+  }
+
   void endMatchSession() {
     state = state.copyWith(
       clearActiveMatch: true,

@@ -85,7 +85,7 @@ class MatchesDatasource {
         .toList();
   }
 
-  Future<NewsPage> getNews({int page = 1, bool refresh = false}) async {
+  Future<NewsPage> getNews({int page = 1, bool refresh = false, int limit = 5}) async {
     final res = await _dio.get(
       '/news/football',
       queryParameters: {'page': page, if (refresh) 'refresh': true},
@@ -259,6 +259,44 @@ class MatchesDatasource {
     );
   }
 
+
+  Future<NewsSocialData> getNewsSocial(String newsId) async {
+    try {
+      final res = await _dio.get('/news/social', queryParameters: {'newsId': newsId});
+      final data = (res.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+      return NewsSocialData.fromJson(data);
+    } catch (_) {
+      return NewsSocialData(
+        newsId: newsId,
+        loveCount: 0,
+        goalCount: 0,
+        commentsCount: 0,
+        comments: [],
+      );
+    }
+  }
+
+  Future<NewsCommentItem> addNewsComment(String newsId, String content, {String? parentId}) async {
+    final res = await _dio.post('/news/comments', data: {
+      'newsId': newsId,
+      'content': content,
+      'parentId': ?parentId,
+    });
+    final data = (res.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+    return NewsCommentItem.fromJson(data);
+  }
+
+  Future<void> likeNewsComment(String commentId) async {
+    try {
+      await _dio.post('/news/comments/$commentId/like');
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>> reactNews(String newsId, String type) async {
+    final res = await _dio.post('/news/$newsId/react', data: {'type': type});
+    return (res.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+  }
+
   Future<List<TournamentEntity>> getTournaments() async {
     final res = await _dio.get('/news/tournaments');
     final list = _extractList(res.data);
@@ -291,3 +329,120 @@ class WatchMatchResult {
 final matchesDatasourceProvider = Provider<MatchesDatasource>((ref) {
   return MatchesDatasource(ref.read(dioClientProvider));
 });
+
+class CommentAuthorEntity {
+  final String id;
+  final String name;
+  final String? avatar;
+  final bool isVip;
+  final int streakCount;
+
+  CommentAuthorEntity({
+    required this.id,
+    required this.name,
+    this.avatar,
+    required this.isVip,
+    required this.streakCount,
+  });
+
+  factory CommentAuthorEntity.fromJson(Map<String, dynamic> json) {
+    return CommentAuthorEntity(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? 'Fan',
+      avatar: json['avatar'] as String?,
+      isVip: json['isVip'] as bool? ?? false,
+      streakCount: json['streakCount'] as int? ?? 0,
+    );
+  }
+}
+
+class NewsCommentItem {
+  final String id;
+  final String newsId;
+  final String? parentId;
+  final String content;
+  final int likesCount;
+  final bool isLikedByMe;
+  final DateTime createdAt;
+  final CommentAuthorEntity author;
+  final List<NewsCommentItem> replies;
+
+  NewsCommentItem({
+    required this.id,
+    required this.newsId,
+    this.parentId,
+    required this.content,
+    required this.likesCount,
+    required this.isLikedByMe,
+    required this.createdAt,
+    required this.author,
+    this.replies = const [],
+  });
+
+  factory NewsCommentItem.fromJson(Map<String, dynamic> json) {
+    final rawReplies = (json['replies'] as List<dynamic>?) ?? [];
+    return NewsCommentItem(
+      id: json['id'] as String? ?? '',
+      newsId: json['newsId'] as String? ?? '',
+      parentId: json['parentId'] as String?,
+      content: json['content'] as String? ?? '',
+      likesCount: json['likesCount'] as int? ?? 0,
+      isLikedByMe: json['isLikedByMe'] as bool? ?? false,
+      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+      author: CommentAuthorEntity.fromJson((json['author'] as Map<String, dynamic>?) ?? {}),
+      replies: rawReplies
+          .map((r) => NewsCommentItem.fromJson(r as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  NewsCommentItem copyWith({
+    int? likesCount,
+    bool? isLikedByMe,
+    List<NewsCommentItem>? replies,
+  }) {
+    return NewsCommentItem(
+      id: id,
+      newsId: newsId,
+      parentId: parentId,
+      content: content,
+      likesCount: likesCount ?? this.likesCount,
+      isLikedByMe: isLikedByMe ?? this.isLikedByMe,
+      createdAt: createdAt,
+      author: author,
+      replies: replies ?? this.replies,
+    );
+  }
+}
+
+class NewsSocialData {
+  final String newsId;
+  final int loveCount;
+  final int goalCount;
+  final String? userReaction;
+  final int commentsCount;
+  final List<NewsCommentItem> comments;
+
+  NewsSocialData({
+    required this.newsId,
+    required this.loveCount,
+    required this.goalCount,
+    this.userReaction,
+    required this.commentsCount,
+    required this.comments,
+  });
+
+  factory NewsSocialData.fromJson(Map<String, dynamic> json) {
+    final rawComments = (json['comments'] as List<dynamic>?) ?? [];
+    return NewsSocialData(
+      newsId: json['newsId'] as String? ?? '',
+      loveCount: json['loveCount'] as int? ?? 0,
+      goalCount: json['goalCount'] as int? ?? 0,
+      userReaction: json['userReaction'] as String?,
+      commentsCount: json['commentsCount'] as int? ?? 0,
+      comments: rawComments
+          .map((c) => NewsCommentItem.fromJson(c as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

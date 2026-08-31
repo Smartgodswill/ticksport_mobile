@@ -9,7 +9,7 @@ abstract final class AppEnv {
   static const bool _isPhysicalDevice = false;
 
   // Your Mac's LAN IP (en0) — run: ipconfig getifaddr en0
-  static const String _hostMachineIp = '192.168.0.116';
+  static const String _hostMachineIp = '192.168.0.198';
 
   static bool get isDev => current == Environment.dev;
   static bool get isProduction => current == Environment.production;

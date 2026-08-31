@@ -1,3 +1,4 @@
+import '../providers/sound_settings_provider.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
@@ -10,6 +11,7 @@ import '../../../../config/routes/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/providers/user_status_provider.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../providers/spin_provider.dart';
 import '../widgets/coin_display_widget.dart';
 import '../widgets/spin_wheel_widget.dart';
@@ -28,9 +30,13 @@ class _GamePageState extends ConsumerState<GamePage> {
   bool _isAnimating = false;
   bool _showBubbleOverlay = false;
   bool _showFreeSpinOverlay = false;
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  Timer? _wheelSoundTimer;
 
   @override
   void dispose() {
+    _wheelSoundTimer?.cancel();
+    _audioPlayer.dispose();
     _selectedController.close();
     super.dispose();
   }
@@ -43,6 +49,8 @@ class _GamePageState extends ConsumerState<GamePage> {
         return 1;
       case 'free_spin':
         return 2;
+      case r'$1+100coins':
+        return 4;
       case 'lost_all':
         return 4;
       case 'win_bubble':
@@ -68,20 +76,61 @@ class _GamePageState extends ConsumerState<GamePage> {
       _isAnimating = true;
     });
 
+    _startWheelDecelerationAudio();
+
     final result = await ref.read(spinProvider.notifier).spin();
 
     if (result != null) {
       final targetIndex = _getSegmentIndex(result.segment);
       _selectedController.add(targetIndex);
     } else {
-      // Error handling is managed by the provider error state
+      _wheelSoundTimer?.cancel();
       setState(() {
         _isAnimating = false;
       });
     }
   }
 
+  void _startWheelDecelerationAudio() {
+    final soundEnabled = ref.read(soundSettingsProvider);
+    if (!soundEnabled) return;
+
+    _wheelSoundTimer?.cancel();
+
+    double currentIntervalMs = 40.0;
+    const maxIntervalMs = 480.0;
+    int elapsedMs = 0;
+    const totalDurationMs = 4500;
+
+    void scheduleNextTick() {
+      if (!mounted || !_isAnimating || elapsedMs >= totalDurationMs) {
+        _wheelSoundTimer?.cancel();
+        return;
+      }
+
+      _playWheelTick();
+
+      final progress = (elapsedMs / totalDurationMs).clamp(0.0, 1.0);
+      currentIntervalMs = 40.0 + (maxIntervalMs - 40.0) * (progress * progress * progress);
+
+      elapsedMs += currentIntervalMs.toInt();
+      _wheelSoundTimer = Timer(Duration(milliseconds: currentIntervalMs.toInt()), scheduleNextTick);
+    }
+
+    scheduleNextTick();
+  }
+
+  void _playWheelTick() async {
+    final soundEnabled = ref.read(soundSettingsProvider);
+    if (!soundEnabled) return;
+    try {
+      HapticFeedback.selectionClick();
+      await _audioPlayer.play(AssetSource('audio/wheel_tick.wav'));
+    } catch (_) {}
+  }
+
   void _onAnimationEnd() {
+    _wheelSoundTimer?.cancel();
     setState(() {
       _isAnimating = false;
     });
@@ -126,202 +175,114 @@ class _GamePageState extends ConsumerState<GamePage> {
     );
   }
 
-  Widget _buildBubbleWallet() {
-    final spinState = ref.watch(spinProvider);
-    final balance = spinState.balance;
-    final bubbleCount = balance?.bubbleBalance ?? 0;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return GestureDetector(
-      onTap: _showBubbleDashboard,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.lightBlueAccent.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: Colors.lightBlueAccent.withValues(alpha: 0.6),
-            width: 2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.lightBlueAccent.withValues(alpha: 0.25),
-              blurRadius: 12,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              '🫧',
-              style: TextStyle(fontSize: 18),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              '$bubbleCount',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: isDark ? Colors.white : Colors.black87,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFreeSpinsWallet() {
-    final spinState = ref.watch(spinProvider);
-    final balance = spinState.balance;
-    final freeSpins = balance?.freeSpinsAvailable ?? 0;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0984E3).withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: const Color(0xFF0984E3).withValues(alpha: 0.6),
-          width: 2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0984E3).withValues(alpha: 0.25),
-            blurRadius: 12,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.autorenew,
-            color: Color(0xFF0984E3),
-            size: 18,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            '$freeSpins',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: isDark ? Colors.white : Colors.black87,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showBubbleDashboard() {
     final spinState = ref.read(spinProvider);
     final bubbleCount = spinState.balance?.bubbleBalance ?? 0;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: cardBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Row(
-          children: [
-            const Text('🫧 ', style: TextStyle(fontSize: 24)),
-            Expanded(
-              child: Text(
-                'Bubble Wallet',
-                style: AppTextStyles.titleLarge.copyWith(
-                  color: textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF18181B) : Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7),
+              width: 1,
             ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'You have $bubbleCount Bubble Coins.',
-              style: AppTextStyles.bodyLarge.copyWith(
-                color: textPrimary,
-                fontWeight: FontWeight.w600,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.5),
+                blurRadius: 32,
+                offset: const Offset(0, 16),
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Spend 5 Bubble Coins to scan, optimize, and clean your device system memory and cache.',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (bubbleCount < 5)
-              Text(
-                '⚠️ You need at least 5 Bubble Coins to run the optimizer. Spin the wheel to win more!',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.error,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Cancel',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.error,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            ],
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: bubbleCount >= 5 ? Colors.lightBlueAccent : Colors.grey.shade400,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Bubble Icon Badge ──
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: Colors.lightBlueAccent.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.lightBlueAccent.withValues(alpha: 0.4),
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: const Text('🫧', style: TextStyle(fontSize: 28)),
               ),
-              elevation: 0,
-            ),
-            onPressed: bubbleCount >= 5
-                ? () {
-                    Navigator.pop(context);
-                    _runOptimization();
-                  }
-                : null,
-            child: Text(
-              'Optimize (Cost: 5)',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+              const SizedBox(height: 16),
 
-  void _runOptimization() {
-    Navigator.of(context).push(
-      PageRouteBuilder(
-        opaque: true,
-        pageBuilder: (context, animation, secondaryAnimation) => SystemOptimizerOverlay(
-          onComplete: () {
-            Navigator.of(context).pop();
-          },
+              Text(
+                'Bubble Coins',
+                style: AppTextStyles.titleLarge.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.lightBlueAccent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  'You have $bubbleCount Bubble Coins',
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: Colors.lightBlueAccent,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              Text(
+                'We are currently working on the Marketplace! Soon, you will be able to trade and redeem items with your Bubble Coins.\n\nKeep spinning and keep winning! 🚀',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 22),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Keep Winning',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
       ),
     );
   }
@@ -337,12 +298,7 @@ class _GamePageState extends ConsumerState<GamePage> {
     // Handle error notifications
     ref.listen(spinProvider, (_, next) {
       if (next.error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error!),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        AppToast.showError(context, next.error!);
         ref.read(spinProvider.notifier).clearError();
       }
     });
@@ -404,22 +360,77 @@ class _GamePageState extends ConsumerState<GamePage> {
                       onPressed: () {
                         showDialog(
                           context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('Game Rules'),
-                            content: const Text(
-                              '• Every user gets 1 daily free spin (resets UTC).\n'
-                              '• Paid spins cost 10 coins (\$0.10) each.\n'
-                              '• Watch ads to earn 5 coins if you run out.\n'
-                              '• High rewards include a \$5 prize.\n'
-                              '• Beware of "Lost All" - it applies a 10 coin penalty!\n'
-                              '• Have fun and spin responsibly!',
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text('Got it'),
+                          builder: (ctx) => Dialog(
+                            backgroundColor: Colors.transparent,
+                            insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF18181B) : Colors.white,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: isDark ? const Color(0xFF27272A) : const Color(0xFFE4E4E7),
+                                  width: 1,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.5),
+                                    blurRadius: 32,
+                                    offset: const Offset(0, 16),
+                                  ),
+                                ],
                               ),
-                            ],
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Game Rules',
+                                    style: AppTextStyles.titleLarge.copyWith(
+                                      color: textPrimary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    '• Every user gets 1 daily free spin (resets UTC).\n'
+                                    '• Paid spins cost 10 coins (\$0.10) each.\n'
+                                    '• Watch ads to earn 5 coins if you run out.\n'
+                                    '• High rewards include \$5, or \$100 worth of in-app coins depending on what you win.\n'
+                                    '• Beware of "Lost All" - it applies a 10 coin penalty!\n'
+                                    '• Have fun and spin responsibly!',
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      color: textSecondary,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.white,
+                                        foregroundColor: Colors.black,
+                                        elevation: 0,
+                                        padding: const EdgeInsets.symmetric(vertical: 13),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(14),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Got it',
+                                        style: TextStyle(
+                                          color: Colors.black,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         );
                       },
@@ -428,34 +439,52 @@ class _GamePageState extends ConsumerState<GamePage> {
                 ),
                 const SizedBox(height: 20),
 
-                // Top Balance Displays
+                // ── Top 3-Column Balance Display (Spin Coins | Free Spin | Bubble Coin) ──
                 CoinDisplayWidget(
                   coins: balance?.coinBalance ?? 0,
                   freeSpins: balance?.freeSpinsAvailable ?? 0,
                   canSpinFree: balance?.canSpinFree ?? false,
+                  bubbleCoins: balance?.bubbleBalance ?? 0,
+                  onBubbleTap: _showBubbleDashboard,
                 ),
                 const SizedBox(height: 30),
 
-                // Spin Wheel
+                // ── Clean Spin Wheel (no floating pill overlays) ─────────
                 Center(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.none,
+                  child: Column(
                     children: [
+                      if (ref.watch(userStatusProvider).valueOrNull?.subscription.active == true) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.4)),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.workspace_premium_rounded, color: Color(0xFFF59E0B), size: 16),
+                              SizedBox(width: 6),
+                              Text(
+                                "VIP GOLD WHEEL (0% Penalty • +100 Coins Drop)",
+                                style: TextStyle(
+                                  color: Color(0xFFF59E0B),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       SpinWheelWidget(
                         selectedStream: _selectedController.stream,
                         isSpinning: _isAnimating,
+                        isVip: ref.watch(userStatusProvider).valueOrNull?.subscription.active == true,
                         onAnimationEnd: _onAnimationEnd,
-                      ),
-                      Positioned(
-                        right: -10,
-                        bottom: -10,
-                        child: _buildBubbleWallet(),
-                      ),
-                      Positioned(
-                        right: -10,
-                        top: -10,
-                        child: _buildFreeSpinsWallet(),
                       ),
                     ],
                   ),
@@ -478,28 +507,55 @@ class _GamePageState extends ConsumerState<GamePage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Spin Buttons
+                // ── Spin Buttons with High-Contrast Text ─────────────────
                 Row(
                   children: [
                     Expanded(
                       flex: 2,
                       child: SizedBox(
-                        height: 52,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.brandBlue,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            elevation: 0,
-                          ),
-                          onPressed: (_isAnimating || spinState.isSpinning) ? null : _handleSpin,
-                          child: Text(
-                            balance?.canSpinFree == true ? 'SPIN FREE' : 'SPIN WHEEL',
-                            style: AppTextStyles.bodyLarge.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                        height: 54,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: (_isAnimating || spinState.isSpinning) ? null : _handleSpin,
+                            borderRadius: BorderRadius.circular(16),
+                            child: Ink(
+                              decoration: BoxDecoration(
+                                gradient: (_isAnimating || spinState.isSpinning)
+                                    ? const LinearGradient(
+                                        colors: [Color(0xFF27272A), Color(0xFF18181B)],
+                                      )
+                                    : LinearGradient(
+                                        colors: balance?.canSpinFree == true
+                                            ? const [Color(0xFF0984E3), Color(0xFF00B894)]
+                                            : const [Color(0xFF0984E3), Color(0xFF6C5CE7)],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: (_isAnimating || spinState.isSpinning)
+                                    ? []
+                                    : [
+                                        BoxShadow(
+                                          color: const Color(0xFF0984E3).withValues(alpha: 0.35),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                              ),
+                              child: Center(
+                                child: Text(
+                                  (_isAnimating || spinState.isSpinning)
+                                      ? 'SPINNING...'
+                                      : (balance?.canSpinFree == true ? 'SPIN FREE' : 'SPIN WHEEL'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -509,7 +565,7 @@ class _GamePageState extends ConsumerState<GamePage> {
                     Expanded(
                       flex: 1,
                       child: SizedBox(
-                        height: 52,
+                        height: 54,
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
                             foregroundColor: textPrimary,

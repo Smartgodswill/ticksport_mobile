@@ -1,16 +1,18 @@
+import 'package:flutter/services.dart';
+import '''../../../gamification/presentation/providers/streak_provider.dart''';
 import 'dart:ui';
 import 'dart:math' as math;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/providers/app_data_provider.dart';
 import '../../../../core/providers/user_status_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/daily_reward_dialog.dart';
 import '../../../../config/routes/route_names.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -20,10 +22,6 @@ import '../../../matches/presentation/providers/matches_provider.dart';
 import '../../../matches/domain/entities/match_entity.dart';
 import '../../../matches/presentation/widgets/match_card.dart';
 import '../../../../core/widgets/glass_card.dart';
-import '../../../matches/presentation/providers/tournament_provider.dart';
-import '../../../ai_chat/presentation/pages/ai_chat_page.dart';
-import '../../../matches/presentation/widgets/team_logo.dart';
-import 'package:shimmer/shimmer.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -33,29 +31,22 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   bool _bannerDismissed = false;
   late TabController _tabController;
-  late final AnimationController _pulseController;
-  late final Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
-      vsync: this,
-    )..repeat(reverse: true);
-    _pulseAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _tabController.dispose();
-    _pulseController.dispose();
     super.dispose();
   }
 
@@ -81,21 +72,15 @@ class _HomePageState extends ConsumerState<HomePage>
             coinsAwarded: next.coinsAwarded,
           );
         } else if (next.dailyRewardClaimed) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('+${next.coinsAwarded} coins — daily reward!'),
-              backgroundColor: AppColors.brandBlue,
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 3),
-            ),
+          AppToast.showSuccess(
+            context,
+            '+${next.coinsAwarded} coins — daily reward!',
+            title: 'Daily Reward',
           );
         }
         ref.read(authNotifierProvider.notifier).clearRewardFlags();
       });
     });
-
-    final tournamentsAsync = ref.watch(tournamentProvider);
-    final hasTournaments = tournamentsAsync.valueOrNull?.isNotEmpty ?? false;
 
     final isDark =
         ref.watch(appDataProvider.select((s) => s.themeMode)) ==
@@ -108,12 +93,6 @@ class _HomePageState extends ConsumerState<HomePage>
         status != null &&
         status.isBasic &&
         status.features.welcomeCoins > 0;
-
-    final liveMatches = ref.watch(liveMatchesProvider).valueOrNull ?? [];
-    final todayFixtures = ref.watch(fixturesProvider(todayKey)).valueOrNull ?? [];
-    final spotlightMatch = liveMatches.isNotEmpty
-        ? liveMatches.first
-        : (todayFixtures.isNotEmpty ? todayFixtures.first : null);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -133,26 +112,32 @@ class _HomePageState extends ConsumerState<HomePage>
         ),
         title: Row(
           children: [
-            _AnimatedAvatar(avatarUrl: user?.avatarUrl),
+            _AnimatedAvatar(avatarUrl: user?.avatarUrl, isPro: !(status?.isBasic ?? true)),
             const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _greeting(),
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _greeting(),
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                Text(
-                  displayName,
-                  style: AppTextStyles.titleLarge.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
+                  Text(
+                    displayName,
+                    style: AppTextStyles.titleLarge.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -228,471 +213,126 @@ class _HomePageState extends ConsumerState<HomePage>
                 ),
               ),
             ],
-            NestedScrollView(
-              headerSliverBuilder: (_, _) => [
-                SliverToBoxAdapter(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // ── Welcome bonus banner ────────────────────────────────
-                      if (showBanner) ...[
-                        const SizedBox(height: 12),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _WelcomeBonusBanner(
-                            welcomeCoins: status.features.welcomeCoins,
-                            onDismiss: () => setState(() => _bannerDismissed = true),
-                            onSpendNow: () => context.go(RouteNames.matches),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-
-                      // ── User Status Card ────────────────────────────────────
-                      statusAsync.when(
-                        data: (statusVal) => Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _buildUserStatusCard(context, statusVal, isDark),
-                            const SizedBox(height: 4),
-                          ],
-                        ),
-                        loading: () => Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _buildLoadingCard(isDark),
-                            const SizedBox(height: 4),
-                          ],
-                        ),
-                        error: (_, _) => const SizedBox.shrink(),
-                      ),
-
-                      // ── Featured Match AI Spotlight ────────────────────────
-                      if (spotlightMatch != null) ...[
-                        _FeaturedPredictionSpotlight(
-                          match: spotlightMatch,
-                          isDark: isDark,
-                        ),
-                        const SizedBox(height: 4),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-              body: Column(
-                children: [
-                  // ── Tab switcher pill (stays pinned while header scrolls) ──
+            Column(
+              children: [
+                // ── Welcome bonus banner (if applicable) ──────────────────────
+                if (showBanner) ...[
+                  const SizedBox(height: 8),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(50),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF0D0D0D).withValues(alpha: 0.82)
-                                : Colors.white.withValues(alpha: 0.60),
-                            borderRadius: BorderRadius.circular(50),
-                            border: Border.all(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.08)
-                                  : Colors.white.withValues(alpha: 0.85),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: TabBar(
-                            controller: _tabController,
-                            indicator: BoxDecoration(
-                              color: isDark ? const Color(0xFF1F1F23) : Colors.white,
-                              borderRadius: BorderRadius.circular(44),
-                              border: isDark
-                                  ? Border.all(
-                                      color: const Color(0xFF3F3F46),
-                                      width: 1,
-                                    )
-                                  : null,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: isDark
-                                      ? AppColors.brandBlue.withValues(alpha: 0.15)
-                                      : Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            indicatorPadding: EdgeInsets.zero,
-                            dividerColor: Colors.transparent,
-                            splashFactory: NoSplash.splashFactory,
-                            overlayColor:
-                                WidgetStateProperty.all(Colors.transparent),
-                            labelColor: isDark ? AppColors.brandBlue : Colors.black87,
-                            unselectedLabelColor: isDark
-                                ? Colors.white.withValues(alpha: 0.35)
-                                : Colors.black38,
-                            labelStyle: const TextStyle(
-                                fontWeight: FontWeight.w800, fontSize: 14, letterSpacing: 0.2),
-                            unselectedLabelStyle: const TextStyle(
-                                fontWeight: FontWeight.w500, fontSize: 14),
-                            padding: const EdgeInsets.all(5),
-                            tabs: [
-                              Tab(
-                                height: 40,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.brandBlue,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Text('Live'),
-                                  ],
-                                ),
-                              ),
-                              const Tab(height: 40, text: 'Schedule'),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // ── Tab content ─────────────────────────────────────────────
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabController,
-                      children: const [
-                        LiveTab(),
-                        ScheduleTab(),
-                      ],
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _WelcomeBonusBanner(
+                      welcomeCoins: status.features.welcomeCoins,
+                      onDismiss: () => setState(() => _bannerDismissed = true),
+                      onSpendNow: () => context.go(RouteNames.matches),
                     ),
                   ),
                 ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  Widget _buildUserStatusCard(BuildContext context, UserStatus status, bool isDark) {
-    final String planLabel = status.plan.toUpperCase();
-    final Color badgeColor;
-    final Color badgeTextColor;
-    
-    if (status.isPro) {
-      badgeColor = AppColors.brandBlue.withValues(alpha: 0.20);
-      badgeTextColor = AppColors.brandBlue;
-    } else if (status.isStandard) {
-      badgeColor = Colors.orange.withValues(alpha: 0.15);
-      badgeTextColor = Colors.orange;
-    } else {
-      badgeColor = isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06);
-      badgeTextColor = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
-    }
+                // ── Daily Login Streak Banner ─────────────────────────────────
+                const _HomeStreakBanner(),
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isDark
-              ? AppColors.brandBlue.withValues(alpha: 0.22)
-              : Colors.black.withValues(alpha: 0.06),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-          if (isDark)
-            BoxShadow(
-              color: AppColors.brandBlue.withValues(alpha: 0.06),
-              blurRadius: 24,
-              spreadRadius: -4,
-              offset: const Offset(0, 8),
-            ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [
-                        const Color(0xFF1F1F23).withValues(alpha: 0.90),
-                        const Color(0xFF141417).withValues(alpha: 0.95),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.75),
-                        const Color(0xFFEDF1F5).withValues(alpha: 0.80),
-                      ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Stack(
-              children: [
-                // Top-right glowing neon accent blur orb (dark mode only)
-                if (isDark)
-                  Positioned(
-                    top: -40,
-                    right: -40,
-                    child: Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.brandBlue.withValues(alpha: 0.08),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.brandBlue.withValues(alpha: 0.12),
-                            blurRadius: 40,
-                            spreadRadius: 20,
+                // ── Tab switcher pill at the top ──────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(50),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF0D0D0D).withValues(alpha: 0.82)
+                              : Colors.white.withValues(alpha: 0.60),
+                          borderRadius: BorderRadius.circular(50),
+                          border: Border.all(
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.white.withValues(alpha: 0.85),
+                            width: 1.5,
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                // Watermark — football player striking, right-aligned
-                Positioned.fill(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: Opacity(
-                      opacity: isDark ? 0.08 : 0.14,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 16.0),
-                        child: CachedNetworkImage(
-                          imageUrl: 'https://cdn-icons-png.flaticon.com/512/27/27204.png',
-                          width: 110,
-                          height: 110,
-                          fit: BoxFit.contain,
-                          color: isDark ? AppColors.brandBlue : Colors.grey,
-                          colorBlendMode: BlendMode.srcIn,
-                          placeholder: (_, _) => const SizedBox.shrink(),
-                          errorWidget: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                        child: TabBar(
+                          controller: _tabController,
+                          indicator: BoxDecoration(
+                            color: isDark ? const Color(0xFF1F1F23) : Colors.white,
+                            borderRadius: BorderRadius.circular(44),
+                            border: isDark
+                                ? Border.all(
+                                    color: const Color(0xFF3F3F46),
+                                    width: 1,
+                                  )
+                                : null,
+                            boxShadow: [
+                              BoxShadow(
+                                color: isDark
+                                    ? AppColors.brandBlue.withValues(alpha: 0.15)
+                                    : Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 12,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicatorPadding: EdgeInsets.zero,
+                          dividerColor: Colors.transparent,
+                          splashFactory: NoSplash.splashFactory,
+                          overlayColor:
+                              WidgetStateProperty.all(Colors.transparent),
+                          labelColor: isDark ? AppColors.brandBlue : Colors.black87,
+                          unselectedLabelColor: isDark
+                              ? Colors.white.withValues(alpha: 0.35)
+                              : Colors.black38,
+                          labelStyle: const TextStyle(
+                              fontWeight: FontWeight.w800, fontSize: 14, letterSpacing: 0.2),
+                          unselectedLabelStyle: const TextStyle(
+                              fontWeight: FontWeight.w500, fontSize: 14),
+                          padding: const EdgeInsets.all(5),
+                          tabs: [
+                            Tab(
+                              height: 40,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.brandBlue,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Text('Live'),
+                                ],
+                              ),
+                            ),
+                            const Tab(height: 40, text: 'Schedule'),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
+
+                // ── Tab content ─────────────────────────────────────────────
+                // ── League filter chips bar ───────────────────────────────────
                 Padding(
-                  padding: const EdgeInsets.all(22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Top Row: Balance Label + Badge Option
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          GestureDetector(
-                            onTap: () => context.push(RouteNames.packages),
-                            behavior: HitTestBehavior.opaque,
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.account_balance_wallet_rounded,
-                                  color: isDark ? AppColors.brandBlue : AppColors.lightTextSecondary,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Coin Balance',
-                                  style: AppTextStyles.titleSmall.copyWith(
-                                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextSecondary,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.2,
-                                  ),
-                                ),
-                                const SizedBox(width: 2),
-                                Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: isDark ? AppColors.brandBlue : AppColors.lightTextSecondary,
-                                  size: 16,
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Plan Badge
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: badgeColor,
-                              borderRadius: BorderRadius.circular(30),
-                              border: Border.all(
-                                color: badgeTextColor.withValues(alpha: 0.3),
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              planLabel,
-                              style: TextStyle(
-                                color: badgeTextColor,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      // Middle Row: Coin Balance Text
-                      GestureDetector(
-                        onTap: () => context.push(RouteNames.packages),
-                        behavior: HitTestBehavior.opaque,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SvgPicture.asset(
-                              'assets/images/svg/coinicon.svg',
-                              width: 38,
-                              height: 38,
-                              fit: BoxFit.contain,
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              '${status.coinBalance}',
-                              style: AppTextStyles.displayMedium.copyWith(
-                                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                                fontWeight: FontWeight.w900,
-                                height: 1.0,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'COINS',
-                              style: TextStyle(
-                                color: isDark ? AppColors.brandBlue : AppColors.lightTextSecondary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: _LeagueFilterBar(tabController: _tabController),
+                ),
+
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: const [
+                      LiveTab(),
+                      ScheduleTab(),
                     ],
                   ),
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLoadingCard(bool isDark) {
-    final baseColor = isDark ? const Color(0xFF18181B) : const Color(0xFFE8ECF2);
-    final highlightColor = isDark ? const Color(0xFF27272A) : const Color(0xFFF4F6F9);
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      height: 140,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isDark
-              ? AppColors.brandBlue.withValues(alpha: 0.1)
-              : Colors.black.withValues(alpha: 0.06),
-          width: 1.5,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Shimmer.fromColors(
-          baseColor: baseColor,
-          highlightColor: highlightColor,
-          child: Container(
-            color: Colors.white,
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 16,
-                          height: 16,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 90,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      width: 58,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      width: 110,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 48,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          ],
         ),
       ),
     );
@@ -815,7 +455,8 @@ class _WelcomeBonusBanner extends StatelessWidget {
 
 class _AnimatedAvatar extends StatefulWidget {
   final String? avatarUrl;
-  const _AnimatedAvatar({this.avatarUrl});
+  final bool isPro;
+  const _AnimatedAvatar({this.avatarUrl, this.isPro = false});
 
   @override
   State<_AnimatedAvatar> createState() => _AnimatedAvatarState();
@@ -846,11 +487,14 @@ class _AnimatedAvatarState extends State<_AnimatedAvatar>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (_, child) => Container(
-        width: 44,
-        height: 44,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        AnimatedBuilder(
+          animation: _pulse,
+          builder: (_, child) => Container(
+            width: 44,
+            height: 44,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
@@ -874,8 +518,32 @@ class _AnimatedAvatarState extends State<_AnimatedAvatar>
                   errorWidget: (_, url, err) => _defaultAvatar(),
                 )
               : _defaultAvatar(),
+            ),
+          ),
         ),
-      ),
+        if (widget.isPro)
+          Positioned(
+            top: -6,
+            right: 0,
+            child: Transform.rotate(
+              angle: 0.22,
+              child: const Text(
+                '👑',
+                style: TextStyle(
+                  fontSize: 13,
+                  shadows: [
+                    Shadow(
+                      color: Colors.black54,
+                      offset: Offset(0, 1),
+                      blurRadius: 2,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          
+      ],
     );
   }
 
@@ -1271,231 +939,780 @@ class _PremiumBubbleButtonState extends State<PremiumBubbleButton>
   }
 }
 
-// ── Featured AI Prediction Spotlight Card ──────────────────────────────────────
 
-class _FeaturedPredictionSpotlight extends StatelessWidget {
-  final MatchEntity match;
-  final bool isDark;
-
-  const _FeaturedPredictionSpotlight({
-    required this.match,
-    required this.isDark,
-  });
+class _HomeStreakBanner extends ConsumerWidget {
+  const _HomeStreakBanner();
 
   @override
-  Widget build(BuildContext context) {
-    final isLive = match.status == MatchStatus.live;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final streakAsync = ref.watch(streakStatusProvider);
+    final streak = streakAsync.valueOrNull;
+    if (streak == null || !streak.canClaimToday) return const SizedBox.shrink();
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: const Color(0xFF27272A),
-          width: 1,
-        ),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1F1F23), Color(0xFF141417)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final canClaim = streak.canClaimToday;
+    final reward = streak.todayReward.coins > 0 ? streak.todayReward.coins : 20;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Column(
-          children: [
-            // Top Header Pill Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: Colors.white.withValues(alpha: 0.05),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: isLive ? AppColors.success : AppColors.warning,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isLive ? 'LIVE PREDICTION SPOTLIGHT' : 'FEATURED AI PICK',
-                        style: TextStyle(
-                          color: isLive ? AppColors.success : AppColors.darkTextPrimary,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    match.leagueName,
-                    style: const TextStyle(
-                      color: AppColors.darkTextSecondary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+        borderRadius: BorderRadius.circular(20),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF16161A).withValues(alpha: 0.95)
+                  : Colors.white.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: canClaim
+                    ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
+                    : (isDark ? Colors.white10 : Colors.black12),
+                width: canClaim ? 1.5 : 1,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: canClaim
+                      ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
+                      : Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          children: [
-                            TeamLogo(url: match.homeTeamLogo, size: 42),
-                            const SizedBox(height: 6),
-                            Text(
-                              match.homeTeamName,
-                              style: const TextStyle(
-                                color: AppColors.darkTextPrimary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Column(
-                          children: [
-                            Text(
-                              isLive
-                                  ? '${match.homeScore ?? 0} - ${match.awayScore ?? 0}'
-                                  : 'VS',
-                              style: const TextStyle(
-                                color: AppColors.darkTextPrimary,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            if (isLive && match.minute != null)
-                              Text(
-                                "${match.minute}'",
-                                style: const TextStyle(
-                                  color: AppColors.success,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            TeamLogo(url: match.awayTeamLogo, size: 42),
-                            const SizedBox(height: 6),
-                            Text(
-                              match.awayTeamName,
-                              style: const TextStyle(
-                                color: AppColors.darkTextPrimary,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFF7A00), Color(0xFFFF003D)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFFF7A00).withValues(alpha: 0.4),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  // Win Probability bar preview (Only shown for LIVE matches)
-                  if (isLive) ...[
-                    (() {
-                      final pred = match.aiPrediction;
-                      final h = (pred?['homeWin'] as num?)?.toInt() ?? 50;
-                      final d = (pred?['draw'] as num?)?.toInt() ?? 25;
-                      final a = (pred?['awayWin'] as num?)?.toInt() ?? 25;
-                      return Column(
+                  child: const Center(
+                    child: Text('🔥', style: TextStyle(fontSize: 18)),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              const Text('AI Pick Win %: ', style: TextStyle(color: AppColors.darkTextSecondary, fontSize: 11)),
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(6),
-                                  child: SizedBox(
-                                    height: 8,
-                                    child: Row(
-                                      children: [
-                                        Expanded(flex: h, child: Container(color: AppColors.success)),
-                                        Container(width: 2, color: Colors.black),
-                                        Expanded(flex: d, child: Container(color: AppColors.warning)),
-                                        Container(width: 2, color: Colors.black),
-                                        Expanded(flex: a, child: Container(color: AppColors.error)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '$h% / $d% / $a%',
-                                style: const TextStyle(color: AppColors.darkTextPrimary, fontSize: 10, fontWeight: FontWeight.bold),
-                              ),
-                            ],
+                          Text(
+                            'Daily Streak: ${streak.currentStreak} ${streak.currentStreak == 1 ? "Day" : "Days"}',
+                            style: AppTextStyles.labelLarge.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
                           ),
-                          const SizedBox(height: 14),
+                          if (streak.streakFreezeTokens > 0) ...[
+                            const SizedBox(width: 6),
+                            const Text('🛡️', style: TextStyle(fontSize: 11)),
+                          ],
                         ],
-                      );
-                    })(),
-                  ] else ...[
-                    const SizedBox(height: 6),
-                  ],
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context, rootNavigator: true).push(
-                          MaterialPageRoute(
-                            builder: (_) => AiChatPage(match: match),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.smart_toy_rounded, size: 16, color: Colors.black),
-                      label: const Text(
-                        'Get AI Prediction Insight',
-                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 13),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      const SizedBox(height: 2),
+                      Text(
+                        canClaim
+                            ? 'Claim your daily coin reward!'
+                            : 'Keep it up to earn compounding coins!',
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: isDark ? Colors.white60 : Colors.black54,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (canClaim)
+                  GestureDetector(
+                    onTap: () async {
+                      HapticFeedback.mediumImpact();
+                      try {
+                        await ref.read(streakActionProvider.notifier).claimReward();
+                        ref.invalidate(streakStatusProvider);
+                        if (context.mounted) {
+                          AppToast.showSuccess(context, 'Claimed +$reward Coins! 🔥', title: 'Daily Streak');
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          AppToast.showError(context, e);
+                        }
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFD700), Color(0xFFF59E0B)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFFD700).withValues(alpha: 0.35),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        'Claim +$reward',
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12,
+                          letterSpacing: 0.3,
+                        ),
                       ),
                     ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.check_circle_rounded, size: 14, color: AppColors.success),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Claimed',
+                          style: TextStyle(
+                            color: isDark ? Colors.white70 : Colors.black87,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+class LeagueFilterItem {
+  final String name;
+  final String? logo;
+  final int count;
+
+  const LeagueFilterItem({
+    required this.name,
+    this.logo,
+    required this.count,
+  });
+}
+
+class _LeagueFilterBar extends ConsumerWidget {
+  final TabController tabController;
+  const _LeagueFilterBar({required this.tabController});
+
+  void _openLeagueSelector(
+    BuildContext context,
+    WidgetRef ref,
+    List<LeagueFilterItem> leagues,
+    String currentSelection,
+    bool isLiveTab,
+  ) {
+    HapticFeedback.selectionClick();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _LeagueSelectorSheet(
+        leagues: leagues,
+        currentSelection: currentSelection,
+        isLiveTab: isLiveTab,
+        isDark: isDark,
+        onSelect: (selected) {
+          ref.read(selectedLeagueFilterProvider.notifier).state = selected;
+          Navigator.pop(ctx);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(selectedLeagueFilterProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isLiveTab = tabController.index == 0;
+
+    final Map<String, ({String? logo, int count})> leagueMap = {};
+    int totalMatches = 0;
+
+    if (isLiveTab) {
+      final liveMatches = ref.watch(liveMatchesProvider).valueOrNull ?? [];
+      totalMatches = liveMatches.length;
+      for (final m in liveMatches) {
+        final name = m.leagueName.trim();
+        if (name.isNotEmpty) {
+          final existing = leagueMap[name];
+          leagueMap[name] = (
+            logo: (m.leagueLogo != null && m.leagueLogo!.isNotEmpty) ? m.leagueLogo : existing?.logo,
+            count: (existing?.count ?? 0) + 1,
+          );
+        }
+      }
+    } else {
+      final fixtures = ref.watch(fixturesProvider(todayKey)).valueOrNull ?? [];
+      totalMatches = fixtures.length;
+      for (final m in fixtures) {
+        final name = m.leagueName.trim();
+        if (name.isNotEmpty) {
+          final existing = leagueMap[name];
+          leagueMap[name] = (
+            logo: (m.leagueLogo != null && m.leagueLogo!.isNotEmpty) ? m.leagueLogo : existing?.logo,
+            count: (existing?.count ?? 0) + 1,
+          );
+        }
+      }
+    }
+
+    if (totalMatches == 0 && leagueMap.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final leagueItems = leagueMap.entries
+        .map((e) => LeagueFilterItem(name: e.key, logo: e.value.logo, count: e.value.count))
+        .toList()
+      ..sort((a, b) => b.count.compareTo(a.count));
+
+    final isFiltered = selected != 'All Matches' && selected != 'All';
+    final selectedItem = leagueItems.cast<LeagueFilterItem?>().firstWhere(
+          (item) => item?.name == selected,
+          orElse: () => null,
+        );
+    final currentCount = isFiltered ? (selectedItem?.count ?? 0) : totalMatches;
+    final displayTitle = isFiltered ? selected : 'All Leagues';
+    final selectedLogo = selectedItem?.logo;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          // ── Compact Dropdown Pill ─────────────────────────────────
+          GestureDetector(
+            onTap: () => _openLeagueSelector(
+              context,
+              ref,
+              leagueItems,
+              selected,
+              isLiveTab,
+            ),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
+              decoration: BoxDecoration(
+                color: isFiltered
+                    ? Colors.white
+                    : (isDark ? const Color(0xFF18181D) : Colors.white),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isFiltered
+                      ? Colors.white
+                      : (isDark ? const Color(0xFF27272A) : const Color(0xFFE2E8F0)),
+                  width: 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: isFiltered
+                        ? Colors.white.withValues(alpha: 0.25)
+                        : Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isFiltered && selectedLogo != null && selectedLogo.isNotEmpty) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: CachedNetworkImage(
+                        imageUrl: selectedLogo,
+                        width: 16,
+                        height: 16,
+                        fit: BoxFit.contain,
+                        errorWidget: (context, url, error) => Icon(
+                          Icons.emoji_events_outlined,
+                          size: 14,
+                          color: isFiltered ? Colors.black : (isDark ? const Color(0xFFA1A1AA) : const Color(0xFF52525B)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ] else ...[
+                    Icon(
+                      Icons.emoji_events_outlined,
+                      size: 14,
+                      color: isFiltered ? Colors.black : (isDark ? const Color(0xFFA1A1AA) : const Color(0xFF52525B)),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 160),
+                    child: Text(
+                      displayTitle,
+                      style: TextStyle(
+                        color: isFiltered ? Colors.black : (isDark ? Colors.white : Colors.black87),
+                        fontWeight: isFiltered ? FontWeight.w900 : FontWeight.w700,
+                        fontSize: 12.5,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      color: isFiltered
+                          ? Colors.black.withValues(alpha: 0.12)
+                          : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '$currentCount',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: isFiltered ? Colors.black : (isDark ? Colors.white70 : Colors.black54),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 16,
+                    color: isFiltered ? Colors.black : (isDark ? const Color(0xFFA1A1AA) : const Color(0xFF52525B)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Quick Clear Filter Button (if a league is filtered) ────
+          if (isFiltered) ...[
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                ref.read(selectedLeagueFilterProvider.notifier).state = 'All Matches';
+              },
+              child: Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF222228) : const Color(0xFFE4E4E7),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: isDark ? Colors.white70 : Colors.black87,
+                ),
+              ),
+            ),
+          ],
+
+          const Spacer(),
+
+          // ── Live / Total Badge Status on Right ─────────────────────
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF141418) : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isDark ? const Color(0xFF27272A) : const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (isLiveTab) ...[
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: AppColors.success,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  isLiveTab ? '$totalMatches Live' : '$totalMatches Matches',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LeagueSelectorSheet extends StatefulWidget {
+  final List<LeagueFilterItem> leagues;
+  final String currentSelection;
+  final bool isLiveTab;
+  final bool isDark;
+  final ValueChanged<String> onSelect;
+
+  const _LeagueSelectorSheet({
+    required this.leagues,
+    required this.currentSelection,
+    required this.isLiveTab,
+    required this.isDark,
+    required this.onSelect,
+  });
+
+  @override
+  State<_LeagueSelectorSheet> createState() => _LeagueSelectorSheetState();
+}
+
+class _LeagueSelectorSheetState extends State<_LeagueSelectorSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textPrimary = widget.isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = widget.isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    final filteredLeagues = widget.leagues.where((item) {
+      if (_searchQuery.isEmpty) return true;
+      return item.name.toLowerCase().contains(_searchQuery.toLowerCase());
+    }).toList();
+
+    int totalCount = 0;
+    for (final e in widget.leagues) {
+      totalCount += e.count;
+    }
+
+    final isAllSelected = widget.currentSelection == 'All Matches' || widget.currentSelection == 'All';
+
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.74,
+          decoration: BoxDecoration(
+            color: widget.isDark ? const Color(0xFF121216).withValues(alpha: 0.98) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(
+              color: widget.isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.08),
+            ),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: widget.isDark ? Colors.white24 : Colors.black26,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Header Row
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          widget.isLiveTab ? 'Live Competitions' : 'Scheduled Leagues',
+                          style: AppTextStyles.titleMedium.copyWith(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 18,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: widget.isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '${widget.leagues.length}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: textSecondary, size: 22),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Search Bar
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  height: 46,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: widget.isDark ? const Color(0xFF1E1E24) : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: widget.isDark ? const Color(0xFF2E2E38) : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.search_rounded, color: textSecondary, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                          style: TextStyle(color: textPrimary, fontSize: 13.5),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                            filled: false,
+                            fillColor: Colors.transparent,
+                            hintText: 'Search league or tournament...',
+                            hintStyle: TextStyle(color: textSecondary, fontSize: 13),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                      if (_searchQuery.isNotEmpty)
+                        GestureDetector(
+                          onTap: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          child: Icon(Icons.close_rounded, color: textSecondary, size: 16),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: Color(0xFF27272A)),
+
+              // Material-wrapped list to eliminate invisible ListTile / ink warnings
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    children: [
+                      // All Matches Row
+                      _buildSelectorRow(
+                        title: 'All Matches',
+                        logoUrl: null,
+                        count: totalCount,
+                        isSelected: isAllSelected,
+                        textPrimary: textPrimary,
+                        textSecondary: textSecondary,
+                        isAllItem: true,
+                        onTap: () => widget.onSelect('All Matches'),
+                      ),
+                      const Divider(height: 16, color: Color(0xFF27272A)),
+
+                      // Individual Leagues with Official Logos
+                      ...filteredLeagues.map((item) {
+                        final isSelected = widget.currentSelection == item.name;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: _buildSelectorRow(
+                            title: item.name,
+                            logoUrl: item.logo,
+                            count: item.count,
+                            isSelected: isSelected,
+                            textPrimary: textPrimary,
+                            textSecondary: textSecondary,
+                            isAllItem: false,
+                            onTap: () => widget.onSelect(item.name),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectorRow({
+    required String title,
+    required String? logoUrl,
+    required int count,
+    required bool isSelected,
+    required Color textPrimary,
+    required Color textSecondary,
+    required bool isAllItem,
+    required VoidCallback onTap,
+  }) {
+    final hasLogo = logoUrl != null && logoUrl.isNotEmpty;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (widget.isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05))
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          border: isSelected
+              ? Border.all(color: widget.isDark ? Colors.white12 : Colors.black12)
+              : null,
+        ),
+        child: Row(
+          children: [
+            // League Logo or Soccer Ball
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? (widget.isDark ? const Color(0xFF222228) : Colors.white)
+                    : (widget.isDark ? const Color(0xFF1E1E24) : const Color(0xFFF1F5F9)),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? Colors.white24 : (widget.isDark ? Colors.white10 : Colors.black12),
+                ),
+              ),
+              child: ClipOval(
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: isAllItem
+                      ? Center(
+                          child: Icon(
+                            Icons.sports_soccer_rounded,
+                            size: 18,
+                            color: textPrimary,
+                          ),
+                        )
+                      : hasLogo
+                          ? CachedNetworkImage(
+                              imageUrl: logoUrl,
+                              fit: BoxFit.contain,
+                              placeholder: (context, url) => Container(color: Colors.transparent),
+                              errorWidget: (context, url, error) => Icon(
+                                Icons.emoji_events_outlined,
+                                size: 16,
+                                color: textPrimary,
+                              ),
+                            )
+                          : Icon(
+                              Icons.emoji_events_outlined,
+                              size: 16,
+                              color: textPrimary,
+                            ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // League Name
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+                  fontSize: 14,
+                  color: textPrimary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+
+            // Match Count Badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: widget.isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: textSecondary,
+                ),
+              ),
+            ),
+
+            // Selection Checkmark
+            if (isSelected) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

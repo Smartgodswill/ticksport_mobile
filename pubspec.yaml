@@ -64,6 +64,7 @@ dependencies:
     path: ./packages/universal_ads
   fl_chart: ^1.2.0
   video_player: ^2.13.0
+  chess: ^0.8.1
 
 
 

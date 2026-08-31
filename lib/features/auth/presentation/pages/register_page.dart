@@ -7,6 +7,7 @@ import '../../../../config/routes/route_names.dart';
 import '../providers/auth_provider.dart';
 import '../providers/auth_state.dart';
 import '_google_auth_button.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/background_video_player.dart';
 
@@ -20,13 +21,7 @@ class RegisterPage extends ConsumerWidget {
 
     ref.listen<AuthState>(authNotifierProvider, (prev, next) {
       if (next.error != null && next.error != prev?.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.error!),
-            backgroundColor: AppColors.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.showError(context, next.error!);
       }
     });
 

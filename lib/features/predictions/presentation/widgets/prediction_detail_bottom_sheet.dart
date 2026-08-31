@@ -7,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../matches/presentation/widgets/team_logo.dart';
 import '../../data/models/prediction_model.dart';
+import '../../data/models/transaction_model.dart';
 import '../providers/predictions_provider.dart';
 
 class PredictionDetailBottomSheet extends ConsumerStatefulWidget {
@@ -23,6 +24,13 @@ class PredictionDetailBottomSheet extends ConsumerStatefulWidget {
       useSafeArea: true,
       builder: (_) => PredictionDetailBottomSheet(predictionId: predictionId),
     );
+  }
+
+  static Future<void> showFromTransaction(BuildContext context, TransactionModel tx) {
+    final predId = tx.metadata?['predictionId']?.toString() ??
+        tx.metadata?['prediction_id']?.toString() ??
+        tx.id;
+    return show(context, predId);
   }
 
   @override

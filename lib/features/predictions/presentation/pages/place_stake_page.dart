@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/providers/user_status_provider.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../matches/presentation/widgets/team_logo.dart';
 import '../providers/predictions_provider.dart';
 
@@ -419,21 +420,14 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Prediction stake placed successfully!'),
-          backgroundColor: AppColors.brandBlue,
-        ),
+      AppToast.showSuccess(
+        context,
+        'Prediction stake placed successfully!',
       );
       Navigator.pop(context); // Go back to match details
     } else {
       final error = ref.read(placePredictionNotifierProvider).error ?? 'Failed to place stake';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      AppToast.showError(context, error);
     }
   }
 }

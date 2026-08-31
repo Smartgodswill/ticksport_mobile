@@ -253,7 +253,7 @@ class MatchCard extends ConsumerWidget {
                   })(),
                 ),
 
-              // ── Action column (Spotlight Card Style) ──────────────────
+              // ── Action Row (Compact & Modern) ─────────────────────────
               if (isLive || !isFinished) ...[
                 Divider(
                   height: 1,
@@ -265,61 +265,66 @@ class MatchCard extends ConsumerWidget {
                   endIndent: 16,
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Row(
                     children: [
-                      // Prominent AI Prediction Insight button (Spotlight Card style)
-                      SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isDark ? Colors.white : AppColors.brandBlue,
-                            foregroundColor: Colors.black,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                      // Prominent AI Prediction Insight button
+                      Expanded(
+                        flex: isLive ? 3 : 1,
+                        child: SizedBox(
+                          height: 42,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isDark ? Colors.white : AppColors.brandBlue,
+                              foregroundColor: Colors.black,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                             ),
-                          ),
-                          icon: const Icon(Icons.smart_toy_rounded, size: 18, color: Colors.black),
-                          label: const Text(
-                            'Get AI Prediction Insight',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.black,
+                            icon: const Icon(Icons.smart_toy_rounded, size: 16, color: Colors.black),
+                            label: const Text(
+                              'Get AI Insight',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.black,
+                              ),
                             ),
+                            onPressed: openPrediction,
                           ),
-                          onPressed: openPrediction,
                         ),
                       ),
                       if (isLive) ...[
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 42,
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                              side: BorderSide(
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.15)
-                                    : Colors.black.withValues(alpha: 0.15),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 2,
+                          child: SizedBox(
+                            height: 42,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                                padding: const EdgeInsets.symmetric(horizontal: 10),
+                                side: BorderSide(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.15)
+                                      : Colors.black.withValues(alpha: 0.15),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
+                              icon: const Icon(Icons.live_tv_rounded, size: 15),
+                              label: const Text(
+                                'Watch Live',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
+                              onPressed: gatedAction,
                             ),
-                            icon: const Icon(Icons.live_tv_rounded, size: 16),
-                            label: const Text(
-                              'Watch Live',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            onPressed: gatedAction,
                           ),
                         ),
                       ],

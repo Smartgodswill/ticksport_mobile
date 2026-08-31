@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -6,60 +7,74 @@ import '../../../../config/routes/route_names.dart';
 
 class _GameEntry {
   final String id;
+  final String tag;
   final String title;
   final String subtitle;
-  final IconData icon;
-  final Color iconColor;
+  final String imagePath;
   final bool available;
-  final String? badge;
+  final String? badgeTag;
+  final String? route;
 
   const _GameEntry({
     required this.id,
+    required this.tag,
     required this.title,
     required this.subtitle,
-    required this.icon,
-    required this.iconColor,
+    required this.imagePath,
     this.available = false,
-    this.badge,
+    this.badgeTag,
+    this.route,
   });
 }
 
-const _games = <_GameEntry>[
+const _liveGames = <_GameEntry>[
   _GameEntry(
-    id: 'spinner',
+    id: 'predict_spinner',
+    tag: 'SPIN & WIN • LIVE',
     title: 'Predict Spinner',
-    subtitle: 'Spin the wheel for coins & cash prizes',
-    icon: Icons.rotate_right_rounded,
-    iconColor: Color(0xFF00D264),
+    subtitle: 'Daily free coins',
+    imagePath: 'assets/images/png/spin.png',
     available: true,
-    badge: 'LIVE',
+    route: RouteNames.spinGame,
   ),
   _GameEntry(
-    id: 'football_manager',
-    title: 'Football Manager',
-    subtitle: 'Outsmart the AI Boss Team to win \$5!',
-    icon: Icons.sports_soccer_rounded,
-    iconColor: Color(0xFF0984E3),
+    id: 'trivia_clash',
+    tag: 'TRIVIA CLASH • LIVE',
+    title: 'Trivia Clash',
+    subtitle: 'Win up to 500 coins',
+    imagePath: 'assets/images/png/triviaclash.png',
     available: true,
-    badge: 'LIVE',
+    route: RouteNames.managerGame,
   ),
   _GameEntry(
-    id: 'score_predictor',
-    title: 'Score Predictor',
-    subtitle: 'Predict the exact score, win coins',
-    icon: Icons.scoreboard_rounded,
-    iconColor: Color(0xFF6C5CE7),
-    available: false,
-    badge: 'SOON',
+    id: 'match_predictor',
+    tag: 'ARENA • LIVE',
+    title: 'Perfect 5',
+    subtitle: 'Hit 5/5 for 1,000 coins',
+    imagePath: 'assets/images/png/areana5over5.png',
+    available: true,
+    route: RouteNames.matchPredictor,
   ),
+];
+
+const _comingSoonGames = <_GameEntry>[
   _GameEntry(
     id: 'card_flip',
+    tag: 'PUZZLE',
     title: 'Card Flip',
-    subtitle: 'Pick the right card to reveal prizes',
-    icon: Icons.style_rounded,
-    iconColor: Color(0xFFFFB800),
+    subtitle: 'Pick & reveal prizes',
+    imagePath: 'assets/images/png/footballcardflip.png',
     available: false,
-    badge: 'SOON',
+    badgeTag: 'Coming soon',
+  ),
+  _GameEntry(
+    id: 'league_clash',
+    tag: 'LEAGUES',
+    title: 'League Clash',
+    subtitle: 'Compete in fan leagues',
+    imagePath: 'assets/images/png/leagueclash.png',
+    available: false,
+    badgeTag: 'Coming soon',
   ),
 ];
 
@@ -69,319 +84,186 @@ class GamesLobbyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? AppColors.darkBg : AppColors.lightBg;
-    final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final textPrimary = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
     final textSecondary = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
       body: SafeArea(
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
-            // Header
+            // ── Header ──────────────────────────────────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+                child: Row(
                   children: [
-                    Row(
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkElevated : const Color(0xFFE4E4E7),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isDark ? AppColors.darkBorder : const Color(0xFFD4D4D8),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.stadium_rounded,
+                        color: isDark ? const Color(0xFFE4E4E7) : const Color(0xFF27272A),
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            gradient: AppColors.brandGradient,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Icon(
-                            Icons.sports_esports_rounded,
-                            color: Colors.black,
-                            size: 26,
+                        Text(
+                          'Fan Zone',
+                          style: AppTextStyles.headlineSmall.copyWith(
+                            color: textPrimary,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 22,
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Game Zone',
-                              style: AppTextStyles.titleLarge.copyWith(
-                                color: textPrimary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              'Play & win real prizes',
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: textSecondary,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Play challenges & win coins',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: textSecondary,
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-
-                    // Featured banner — the spinner
-                    GestureDetector(
-                      onTap: () => context.go(RouteNames.spinGame),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF1F1F23), Color(0xFF141417)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                            color: const Color(0xFF27272A),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.5),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.25),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      '🔴  LIVE NOW',
-                                      style: AppTextStyles.labelSmall.copyWith(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 1,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'Predict\nSpinner',
-                                    style: AppTextStyles.titleLarge.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      height: 1.15,
-                                      fontSize: 26,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Win up to \$5 + coins\nEvery spin counts!',
-                                    style: AppTextStyles.bodyMedium.copyWith(
-                                      color: Colors.white.withValues(alpha: 0.85),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          'Play Now',
-                                          style: AppTextStyles.bodyMedium.copyWith(
-                                            color: AppColors.brandBlueDark,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Icon(
-                                          Icons.arrow_forward_rounded,
-                                          size: 18,
-                                          color: AppColors.brandBlueDark,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            // Wheel visual
-                            Container(
-                              width: 90,
-                              height: 90,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.4),
-                                  width: 2,
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.rotate_right_rounded,
-                                color: Colors.white,
-                                size: 52,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-
-                    Text(
-                      'All Games',
-                      style: AppTextStyles.titleMedium.copyWith(
-                        color: textPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'More games arriving soon — stay tuned!',
-                      style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
-                    ),
-                    const SizedBox(height: 16),
                   ],
                 ),
               ),
             ),
 
-            // Games grid
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final game = _games[index];
-                    final isAvailable = game.available;
+            const SliverToBoxAdapter(child: SizedBox(height: 10)),
 
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: GestureDetector(
-                        onTap: isAvailable
-                            ? () {
-                                if (game.id == 'spinner') {
-                                  context.go(RouteNames.spinGame);
-                                } else if (game.id == 'football_manager') {
-                                  context.go(RouteNames.managerGame);
-                                }
-                              }
-                            : () => _showComingSoon(context, game.title, isDark),
-                        child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 200),
-                          opacity: isAvailable ? 1.0 : 0.45,
-                          child: Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: cardBg,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: isAvailable ? game.iconColor.withValues(alpha: 0.4) : border,
-                                width: isAvailable ? 1.5 : 1,
-                              ),
-                              boxShadow: isAvailable
-                                  ? [
-                                      BoxShadow(
-                                        color: game.iconColor.withValues(alpha: 0.1),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 52,
-                                  height: 52,
-                                  decoration: BoxDecoration(
-                                    color: game.iconColor.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  child: Icon(
-                                    game.icon,
-                                    color: game.iconColor,
-                                    size: 28,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        game.title,
-                                        style: AppTextStyles.bodyLarge.copyWith(
-                                          color: textPrimary,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        game.subtitle,
-                                        style: AppTextStyles.bodyMedium.copyWith(
-                                          color: textSecondary,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                if (game.badge != null)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: isAvailable
-                                          ? AppColors.brandBlue.withValues(alpha: 0.15)
-                                          : border.withValues(alpha: 0.5),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      game.badge!,
-                                      style: AppTextStyles.labelSmall.copyWith(
-                                        color: isAvailable ? AppColors.brandBlue : textSecondary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 10,
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
-                                  ),
-                                if (isAvailable) ...[
-                                  const SizedBox(width: 8),
-                                  Icon(
-                                    Icons.chevron_right_rounded,
-                                    color: game.iconColor,
-                                    size: 22,
-                                  ),
-                                ],
-                              ],
-                            ),
+            // ── Live Featured Challenges Section Header ──────────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.6),
+                            blurRadius: 6,
+                            spreadRadius: 1,
                           ),
-                        ),
+                        ],
                       ),
-                    );
-                  },
-                  childCount: _games.length,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Live Challenges',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: textPrimary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+            // ── Live Challenges Full-Width List ───────────────────
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final game = _liveGames[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _LiveChallengeCard(
+                        game: game,
+                        isDark: isDark,
+                        textPrimary: textPrimary,
+                        textSecondary: textSecondary,
+                        onTap: () {
+                          if (game.route != null) {
+                            HapticFeedback.lightImpact();
+                            context.push(game.route!);
+                          }
+                        },
+                      ),
+                    );
+                  },
+                  childCount: _liveGames.length,
+                ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 8)),
+
+            // ── Upcoming Challenges Section Header ────────────────
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Upcoming Challenges',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: textPrimary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'More sports challenges arriving soon — stay tuned!',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 10)),
+
+            // ── 2-Column Grid of Upcoming Challenges ──────────────
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.88,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) {
+                    final game = _comingSoonGames[index];
+                    return _UpcomingChallengeCard(
+                      game: game,
+                      isDark: isDark,
+                      textPrimary: textPrimary,
+                      textSecondary: textSecondary,
+                      onTap: () => _showComingSoon(context, game.title, isDark),
+                    );
+                  },
+                  childCount: _comingSoonGames.length,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -389,69 +271,388 @@ class GamesLobbyPage extends StatelessWidget {
   }
 
   void _showComingSoon(BuildContext context, String gameName, bool isDark) {
+    HapticFeedback.lightImpact();
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.fromLTRB(28, 24, 28, 36),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          color: isDark ? AppColors.darkSurface : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.all(
+            color: isDark ? AppColors.darkBorder : const Color(0xFFE4E4E7),
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                borderRadius: BorderRadius.circular(2),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkBorder : const Color(0xFFE4E4E7),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
-            const Text('🔒', style: TextStyle(fontSize: 48)),
-            const SizedBox(height: 16),
-            Text(
-              gameName,
-              style: AppTextStyles.titleLarge.copyWith(
-                color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkElevated : const Color(0xFFF1F5F9),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isDark ? AppColors.darkBorder : const Color(0xFFE2E8F0),
+                  ),
+                ),
+                child: Icon(
+                  Icons.lock_clock_rounded,
+                  color: isDark ? const Color(0xFFE4E4E7) : const Color(0xFF475569),
+                  size: 32,
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              "We're building this game right now.\nCheck back soon for an exciting launch!",
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                height: 1.6,
+              const SizedBox(height: 16),
+              Text(
+                gameName,
+                style: AppTextStyles.titleLarge.copyWith(
+                  color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 28),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.brandBlue,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
+              const SizedBox(height: 10),
+              Text(
+                "We're preparing this challenge for you.\nCheck back soon for an exciting launch!",
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  height: 1.6,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isDark ? Colors.white : const Color(0xFF0F172A),
+                    foregroundColor: isDark ? Colors.black : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 0,
+                  ),
+                  onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+                  child: Text(
+                    'Got it!',
+                    style: AppTextStyles.bodyLarge.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Live Challenge Card (Horizontal Hero Card) ────────────────────────────────
+class _LiveChallengeCard extends StatelessWidget {
+  final _GameEntry game;
+  final bool isDark;
+  final Color textPrimary;
+  final Color textSecondary;
+  final VoidCallback onTap;
+
+  const _LiveChallengeCard({
+    required this.game,
+    required this.isDark,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? [
+                  AppColors.darkElevated,
+                  AppColors.darkSurface,
+                ]
+              : [
+                  const Color(0xFFF8FAFC),
+                  Colors.white,
+                ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : const Color(0xFFE4E4E7),
+          width: 1.1,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                // 3D Artwork Image Container
+                Container(
+                  width: 74,
+                  height: 74,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF191920) : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.black.withValues(alpha: 0.05),
+                    ),
                   ),
-                  elevation: 0,
+                  child: Image.asset(
+                    game.imagePath,
+                    fit: BoxFit.contain,
+                  ),
                 ),
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  'Got it!',
-                  style: AppTextStyles.bodyLarge.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                const SizedBox(width: 14),
+
+                // Middle Info Column
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        game.tag,
+                        style: const TextStyle(
+                          color: Color(0xFF10B981),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        game.title,
+                        style: TextStyle(
+                          color: textPrimary,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w900,
+                          height: 1.15,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        game.subtitle,
+                        style: TextStyle(
+                          color: textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          height: 1.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+
+                // Action PLAY Pill Button
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFFE4E4E7) : const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.08),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    'PLAY',
+                    style: TextStyle(
+                      color: isDark ? Colors.black : Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Upcoming Challenge Card ───────────────────────────────────────────────────
+class _UpcomingChallengeCard extends StatelessWidget {
+  final _GameEntry game;
+  final bool isDark;
+  final Color textPrimary;
+  final Color textSecondary;
+  final VoidCallback onTap;
+
+  const _UpcomingChallengeCard({
+    required this.game,
+    required this.isDark,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : const Color(0xFFE4E4E7),
+          width: 1.1,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Stack(
+          children: [
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top Image Container
+                      Expanded(
+                        child: Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF191920) : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.05)
+                                  : Colors.black.withValues(alpha: 0.04),
+                            ),
+                          ),
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Image.asset(
+                                game.imagePath,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Tag
+                      Text(
+                        game.tag,
+                        style: TextStyle(
+                          color: textSecondary,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+
+                      // Title
+                      Text(
+                        game.title,
+                        style: TextStyle(
+                          color: textPrimary,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 1),
+
+                      // Subtitle
+                      Text(
+                        game.subtitle,
+                        style: TextStyle(
+                          color: textSecondary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
+
+            // Pinned "Coming soon" Corner Badge (Flush with Top-Right corner)
+            if (game.badgeTag != null)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.only(
+                      topRight: Radius.circular(19),
+                      bottomLeft: Radius.circular(12),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x3DF59E0B),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    game.badgeTag!,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

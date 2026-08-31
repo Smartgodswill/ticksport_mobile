@@ -24,6 +24,7 @@ abstract final class ApiConstants {
   static const String coinBuy = '/coins/buy';
   static const String coinTransactions = '/coins/transactions';
   static const String coinTransactionsMerged = '/coins/transactions/merged';
+  static const String coinTransactionDetail = '/coins/transactions';
 
   // Predictions / AI
   static const String predictions = '/predictions';
@@ -44,6 +45,10 @@ abstract final class ApiConstants {
   static const String avatarUpdate = '/users/avatar';
   static const String registerFcmToken = '/users/fcm-token';
 
+  // Marketplace
+  static const String marketplaceItems = '/marketplace/items';
+  static const String marketplacePurchase = '/marketplace/purchase';
+
   // Spin Game
   static const String spin = '/spin';
   static const String spinHistory = '/spin/history';
@@ -59,4 +64,3 @@ abstract final class ApiConstants {
   static const String penaltyStatus = '/penalty/status';
   static const String penaltyShoot = '/penalty/shoot';
 }
-

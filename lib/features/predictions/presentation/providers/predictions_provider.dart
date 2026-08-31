@@ -1,9 +1,12 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:dio/dio.dart';
-import '../../data/datasources/predictions_remote_datasource.dart';
-import '../../data/models/prediction_model.dart';
-import '../../data/models/transaction_model.dart';
-import '../../../../core/providers/user_status_provider.dart';
+import "package:flutter_riverpod/flutter_riverpod.dart";
+import "../../data/datasources/predictions_remote_datasource.dart";
+import "../../data/models/prediction_model.dart";
+import "../../data/models/transaction_model.dart";
+import "../../data/models/transaction_detail_model.dart";
+import "../../../../core/network/dio_client.dart";
+import "../../../../core/constants/api_constants.dart";
+import "../../../../core/providers/user_status_provider.dart";
+import "../../../../core/utils/error_extractor.dart";
 
 class TransactionsPageState {
   final List<TransactionModel> items;
@@ -62,12 +65,12 @@ class TransactionsHistoryNotifier extends StateNotifier<TransactionsPageState> {
 
     try {
       final nextPage = s.currentPage + 1;
-      final newItems = await _datasource.getMergedTransactionsPaginated(page: nextPage, limit: 10);
+      final newItems = await _datasource.getMergedTransactionsPaginated(page: nextPage, limit: 15);
 
       state = state.copyWith(
         items: [...s.items, ...newItems],
         currentPage: nextPage,
-        hasMore: newItems.length >= 10,
+        hasMore: newItems.length >= 15,
         isLoading: false,
         isLoadingMore: false,
       );
@@ -90,6 +93,33 @@ final predictionsProvider =
     StateNotifierProvider.autoDispose<TransactionsHistoryNotifier, TransactionsPageState>(
   (ref) => TransactionsHistoryNotifier(ref.read(predictionsRemoteDataSourceProvider)),
 );
+
+final transactionDetailProvider =
+    FutureProvider.autoDispose.family<TransactionDetailModel, String>((ref, id) async {
+  return ref.read(predictionsRemoteDataSourceProvider).getTransactionDetail(id);
+});
+
+final userPredictionsHistoryProvider = FutureProvider.autoDispose.family<List<PredictionModel>, ({String? status, String? search})>((ref, filter) async {
+  final dio = ref.read(dioClientProvider);
+  final queryParams = <String, dynamic>{};
+  if (filter.status != null && filter.status != "all") {
+    queryParams["status"] = filter.status;
+  }
+  if (filter.search != null && filter.search!.trim().isNotEmpty) {
+    queryParams["search"] = filter.search!.trim();
+  }
+  final res = await dio.get(ApiConstants.predictions, queryParameters: queryParams);
+  final data = res.data;
+  List<dynamic> list = [];
+  if (data is List) {
+    list = data;
+  } else if (data is Map) {
+    if (data["data"] is List) { list = data["data"]; }
+    else if (data["predictions"] is List) { list = data["predictions"]; }
+    else if (data["items"] is List) { list = data["items"]; }
+  }
+  return list.map((e) => PredictionModel.fromJson(e as Map<String, dynamic>)).toList();
+});
 
 final predictionDetailProvider = FutureProvider.autoDispose.family<PredictionModel, String>((ref, id) async {
   return ref.read(predictionsRemoteDataSourceProvider).getPredictionDetail(id);
@@ -114,14 +144,7 @@ class PlacePredictionNotifier extends StateNotifier<PlacePredictionState> {
   PlacePredictionNotifier(this._datasource, this._ref) : super(const PlacePredictionState());
 
   String _parseError(dynamic e) {
-    if (e is DioException) {
-      if (e.response?.data != null && e.response?.data is Map) {
-        final msg = e.response?.data['message'];
-        if (msg != null) return msg.toString();
-      }
-      return e.message ?? 'Network error occurred';
-    }
-    return e.toString();
+    return ErrorExtractor.extract(e);
   }
 
   Future<bool> placePrediction({
@@ -142,6 +165,7 @@ class PlacePredictionNotifier extends StateNotifier<PlacePredictionState> {
       );
       state = const PlacePredictionState(success: true);
       _ref.invalidate(predictionsProvider);
+      _ref.invalidate(userPredictionsHistoryProvider);
       _ref.read(userStatusProvider.notifier).refresh();
       return true;
     } catch (e) {

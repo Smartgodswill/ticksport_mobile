@@ -11,9 +11,10 @@ import '../../../../core/providers/user_status_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_radius.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../providers/matches_provider.dart';
 import '../widgets/team_logo.dart';
-import '../widgets/watch_live_unavailable_bottom_sheet.dart';
+
 import 'premium_live_match_screen.dart';
 import 'live_data_center_screen.dart';
 import '../../data/datasources/matches_datasource.dart';
@@ -39,13 +40,9 @@ class MatchDetailPage extends ConsumerWidget {
           if (e is DioException && e.response?.statusCode == 403) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Insufficient coins to view match details. Please top up your credits.',
-                    ),
-                    backgroundColor: AppColors.error,
-                  ),
+                AppToast.showError(
+                  context,
+                  'Insufficient coins to view match details. Please top up your credits.',
                 );
               }
             });
@@ -566,7 +563,7 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
                 final isUpcoming = match.status == MatchStatus.upcoming;
                 final isLiveGame = match.status == MatchStatus.live;
                 final displayLabel = isUpcoming
-                    ? 'Odds (Tap to place stake prediction)'
+                    ? 'Match Predictions (Tap to pick outcome)'
                     : (isLiveGame 
                         ? 'Odds (Locked — Match is live)' 
                         : 'Odds (Locked — Match has ended)');
@@ -582,13 +579,11 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
                     isLocked: !isUpcoming,
                     onTap: (option, oddsValue) {
                       if (!isUpcoming) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(isLiveGame 
-                                ? 'You cannot place stakes on matches that have already started.' 
-                                : 'You cannot place stakes on matches that have ended.'),
-                            backgroundColor: AppColors.error,
-                          ),
+                        AppToast.showWarning(
+                          context,
+                          isLiveGame
+                              ? 'Predictions are closed for matches that have already started.'
+                              : 'Predictions are closed for matches that have ended.',
                         );
                         return;
                       }

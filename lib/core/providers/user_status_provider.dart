@@ -79,6 +79,8 @@ class UserSubscription {
 class UserStatus {
   final String plan;
   final int coinBalance;
+  final int cashbackBalance;
+  final int streakCount;
   final int aiPromptCount;
   final int? aiPromptsRemaining;
   final UserSubscription subscription;
@@ -87,6 +89,8 @@ class UserStatus {
   const UserStatus({
     required this.plan,
     required this.coinBalance,
+    this.cashbackBalance = 0,
+    this.streakCount = 0,
     required this.aiPromptCount,
     this.aiPromptsRemaining,
     required this.subscription,
@@ -101,6 +105,8 @@ class UserStatus {
   factory UserStatus.fromJson(Map<String, dynamic> json) => UserStatus(
         plan: json['plan'] as String? ?? 'FREE',
         coinBalance: json['coinBalance'] as int? ?? 0,
+        cashbackBalance: json['cashbackBalance'] as int? ?? 0,
+        streakCount: json['streakCount'] as int? ?? 0,
         aiPromptCount: json['aiPromptCount'] as int? ?? 0,
         aiPromptsRemaining: json['aiPromptsRemaining'] as int?,
         subscription: UserSubscription.fromJson(
@@ -114,6 +120,8 @@ class UserStatus {
   static const empty = UserStatus(
     plan: 'FREE',
     coinBalance: 0,
+    cashbackBalance: 0,
+    streakCount: 0,
     aiPromptCount: 0,
     subscription: UserSubscription.inactive,
     features: StatusFeatures.locked,

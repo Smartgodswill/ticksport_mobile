@@ -1,13 +1,16 @@
+import '../providers/sound_settings_provider.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/providers/user_status_provider.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../providers/manager_game_provider.dart';
 import '../../data/datasources/manager_game_datasource.dart';
-import '../../../auth/presentation/providers/auth_provider.dart';
 import '../widgets/result_dialog.dart';
 
 class ManagerGamePage extends ConsumerStatefulWidget {
@@ -26,13 +29,13 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
     });
   }
 
-  void _startMatchSimulation(StartMatchResult startResult) {
+  void _startTriviaClash(StartMatchResult startResult) {
     showGeneralDialog(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.95),
       pageBuilder: (context, anim1, anim2) {
-        return _PenaltyShootoutOverlay(
+        return _FootballTriviaOverlay(
           startResult: startResult,
           onFinished: () {
             ref.read(managerGameProvider.notifier).refresh();
@@ -50,10 +53,7 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
 
     ref.listen(managerGameProvider, (_, next) {
       if (next.error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(next.error!),
-          backgroundColor: AppColors.error,
-        ));
+        AppToast.showError(context, next.error!);
         ref.read(managerGameProvider.notifier).clearError();
       }
     });
@@ -73,54 +73,85 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
             children: [
               // ── Header ──────────────────────────────────────────────────────
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding: const EdgeInsets.fromLTRB(8, 12, 16, 12),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_rounded, color: Colors.white),
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
-                    Column(
-                      children: [
-                        Text(
-                          'Penalty Shootout',
-                          style: AppTextStyles.titleLarge.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Football Trivia Clash',
+                            style: AppTextStyles.titleMedium.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        Text(
-                          'Beat the AI Team to win \$5!',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: Colors.white.withValues(alpha: 0.6),
+                          Text(
+                            'Answer 5 questions to win up to 500 coins!',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: Colors.white.withValues(alpha: 0.6),
+                              fontSize: 11,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 6),
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final soundEnabled = ref.watch(soundSettingsProvider);
+                        return IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          icon: Icon(
+                            soundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                            color: soundEnabled ? const Color(0xFF00D264) : Colors.white60,
+                            size: 20,
+                          ),
+                          tooltip: soundEnabled ? 'Mute Sounds' : 'Unmute Sounds',
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            ref.read(soundSettingsProvider.notifier).toggle();
+                          },
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 4),
                     // Coin balance
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: AppColors.brandBlue.withValues(alpha: 0.15),
+                        color: Colors.white.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: AppColors.brandBlue.withValues(alpha: 0.4),
+                          color: const Color(0xFF27272A),
                         ),
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           SvgPicture.asset(
                             'assets/images/svg/coinicon.svg',
-                            width: 16,
-                            height: 16,
+                            width: 14,
+                            height: 14,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             '$coinBalance',
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.brandBlue,
+                              color: Colors.white,
                               fontWeight: FontWeight.bold,
+                              fontSize: 12,
                             ),
                           ),
                         ],
@@ -130,29 +161,48 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
 
-              // ── Main Lobby pitch illustration & play ────────────────────────
+              // ── Main Lobby Hero Illustration & Play ─────────────────────────
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Soccer Stadium illustration container
+                      // Modern 3-Stat Metric Row
+                      Row(
+                        children: [
+                          _buildStatCard(
+                            icon: Icons.quiz_outlined,
+                            title: '5 Questions',
+                            subtitle: 'Rapid Blitz',
+                          ),
+                          const SizedBox(width: 8),
+                          _buildStatCard(
+                            icon: Icons.timer_outlined,
+                            title: '10 Seconds',
+                            subtitle: 'Per Question',
+                          ),
+                          const SizedBox(width: 8),
+                          _buildStatCard(
+                            icon: Icons.emoji_events_outlined,
+                            title: '500 Coins',
+                            subtitle: 'Jackpot Prize',
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Glassmorphic Hero Challenge Card
                       Expanded(
                         child: Container(
+                          width: double.infinity,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(28),
                             border: Border.all(
-                              color: AppColors.brandBlue.withValues(alpha: 0.2),
-                              width: 1.5,
-                            ),
-                            image: const DecorationImage(
-                              image: AssetImage('assets/images/png/tournament.png'),
-                              fit: BoxFit.cover,
-                              opacity: 0.15,
+                              color: const Color(0xFF2E2E32),
+                              width: 1.2,
                             ),
                             gradient: const LinearGradient(
                               colors: [Color(0xFF1F1F23), Color(0xFF141417)],
@@ -161,67 +211,100 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                             ),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(20.0),
-                            child: SingleChildScrollView(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(14),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.brandBlue.withValues(alpha: 0.1),
-                                      shape: BoxShape.circle,
+                            padding: const EdgeInsets.all(22.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: const Color(0xFF2E2E32)),
+                                      ),
+                                      child: const Icon(
+                                        Icons.psychology_rounded,
+                                        size: 28,
+                                        color: Colors.white,
+                                      ),
                                     ),
-                                    child: const Icon(
-                                      Icons.sports_soccer_rounded,
-                                      size: 52,
-                                      color: AppColors.brandBlue,
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'PROVE YOUR FOOTBALL IQ',
+                                            style: AppTextStyles.titleMedium.copyWith(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.8,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Fast, live football knowledge duel',
+                                            style: AppTextStyles.bodySmall.copyWith(
+                                              color: Colors.white60,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 20),
+
+                                const Divider(color: Color(0xFF27272A), height: 1),
+
+                                const SizedBox(height: 20),
+
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    physics: const BouncingScrollPhysics(),
+                                    child: Column(
+                                      children: [
+                                        _buildRuleRow(
+                                          number: '1',
+                                          title: '10 Seconds Blitz Timer',
+                                          subtitle: 'Think fast and tap the correct option before the countdown ends.',
+                                        ),
+                                        const SizedBox(height: 16),
+                                        _buildRuleRow(
+                                          number: '2',
+                                          title: 'Instant Explanations',
+                                          subtitle: 'Learn historical football facts and match trivia after each answer.',
+                                        ),
+                                        const SizedBox(height: 16),
+                                        _buildRuleRow(
+                                          number: '3',
+                                          title: 'Score 4/5 to Win Jackpot',
+                                          subtitle: 'Answer 4 or 5 questions correctly to claim up to 500 coins instantly.',
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    '⚽ DUAL-ROUND SHOOTOUT',
-                                    style: AppTextStyles.titleMedium.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Strap in for an interactive Penalty challenge! Test your striker and goalkeeper reflex in a best of two rounds.',
-                                    textAlign: TextAlign.center,
-                                    style: AppTextStyles.bodyMedium.copyWith(
-                                      color: Colors.white70,
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  _buildBulletInfo(
-                                    icon: Icons.shield_outlined,
-                                    title: 'Round 1: Defend as Goalkeeper',
-                                    subtitle: 'Choose which side to dive and block the AI striker.',
-                                  ),
-                                  const SizedBox(height: 10),
-                                  _buildBulletInfo(
-                                    icon: Icons.ads_click,
-                                    title: 'Round 2: Shoot as Striker',
-                                    subtitle: 'Aim for the net corners to score past the AI keeper.',
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 28),
 
-                      // Match Cost & Play Actions
+                      const SizedBox(height: 20),
+
+                      // Match Cost & Play Action
                       Container(
-                        padding: const EdgeInsets.all(20),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                         decoration: BoxDecoration(
                           color: const Color(0xFF18181B),
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                          border: Border.all(color: const Color(0xFF27272A)),
                         ),
                         child: Column(
                           children: [
@@ -235,7 +318,7 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Match Cost: ${state.status?.matchCost ?? 20} coins',
+                                  'Entry Fee: ${state.status?.matchCost ?? 20} coins',
                                   style: AppTextStyles.titleSmall.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -243,13 +326,13 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 14),
                             SizedBox(
                               width: double.infinity,
-                              height: 54,
+                              height: 52,
                               child: ElevatedButton(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.brandBlue,
+                                  backgroundColor: Colors.white,
                                   foregroundColor: Colors.black,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
@@ -261,15 +344,15 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                                     : () async {
                                         final res = await ref
                                             .read(managerGameProvider.notifier)
-                                            .startMatch('4-4-2', 'BALANCED');
+                                            .startMatch('4-4-2', 'ATTACK');
                                         if (res != null) {
-                                          _startMatchSimulation(res);
+                                          _startTriviaClash(res);
                                         }
                                       },
                                 child: state.isLoading
                                     ? const CircularProgressIndicator(color: Colors.black)
                                     : Text(
-                                        'Start Penalty Shootout',
+                                        'Start Trivia Clash',
                                         style: AppTextStyles.bodyLarge.copyWith(
                                           fontWeight: FontWeight.bold,
                                           color: Colors.black,
@@ -280,7 +363,7 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 16),
                     ],
                   ),
                 ),
@@ -292,15 +375,72 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
     );
   }
 
-  Widget _buildBulletInfo({
+  Widget _buildStatCard({
     required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF141417),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF27272A)),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 20, color: Colors.white70),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                color: Colors.white54,
+                fontSize: 9.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRuleRow({
+    required String number,
     required String title,
     required String subtitle,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.brandBlue, size: 22),
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.1),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFF2E2E32)),
+          ),
+          child: Center(
+            child: Text(
+              number,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -311,6 +451,7 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
+                  fontSize: 13.5,
                 ),
               ),
               const SizedBox(height: 2),
@@ -318,6 +459,8 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
                 subtitle,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: Colors.white60,
+                  fontSize: 11.5,
+                  height: 1.3,
                 ),
               ),
             ],
@@ -328,275 +471,300 @@ class _ManagerGamePageState extends ConsumerState<ManagerGamePage> {
   }
 }
 
-// ── Interactive Penalty Shootout Overlay ───────────────────────────────────────
+// ── Interactive Football Trivia Overlay ────────────────────────────────────────
 
-class _PenaltyShootoutOverlay extends ConsumerStatefulWidget {
+class _TriviaQuestion {
+  final String category;
+  final String question;
+  final List<String> options;
+  final int correctIndex;
+  final String explanation;
+
+  const _TriviaQuestion({
+    required this.category,
+    required this.question,
+    required this.options,
+    required this.correctIndex,
+    required this.explanation,
+  });
+}
+
+class _FootballTriviaOverlay extends ConsumerStatefulWidget {
   final StartMatchResult startResult;
   final VoidCallback onFinished;
 
-  const _PenaltyShootoutOverlay({
+  const _FootballTriviaOverlay({
     required this.startResult,
     required this.onFinished,
   });
 
   @override
-  ConsumerState<_PenaltyShootoutOverlay> createState() => _PenaltyShootoutOverlayState();
+  ConsumerState<_FootballTriviaOverlay> createState() => _FootballTriviaOverlayState();
 }
 
-class _PenaltyShootoutOverlayState extends ConsumerState<_PenaltyShootoutOverlay> {
-  int _currentRound = 0; // 0 = DEFEND, 1 = ATTACK
-  bool _isSubmitted = false;
-  bool _isLoading = false;
-  bool? _isGoal;
+class _FootballTriviaOverlayState extends ConsumerState<_FootballTriviaOverlay> {
+  static const List<_TriviaQuestion> _allQuestions = [
+    _TriviaQuestion(
+      category: 'WORLD CUP',
+      question: 'Who won the Golden Boot at the 2022 FIFA World Cup in Qatar?',
+      options: ['Lionel Messi', 'Kylian Mbappé', 'Olivier Giroud', 'Julián Álvarez'],
+      correctIndex: 1,
+      explanation: 'Kylian Mbappé scored 8 goals including an iconic hat-trick in the final.',
+    ),
+    _TriviaQuestion(
+      category: 'CHAMPIONS LEAGUE',
+      question: 'Which club has won the most UEFA Champions League titles in history?',
+      options: ['AC Milan', 'Liverpool', 'Real Madrid', 'Bayern Munich'],
+      correctIndex: 2,
+      explanation: 'Real Madrid has won an incredible 15 UEFA Champions League trophies.',
+    ),
+    _TriviaQuestion(
+      category: 'PREMIER LEAGUE',
+      question: 'Who holds the record for the most goals in a single 38-game Premier League season?',
+      options: ['Mohamed Salah', 'Erling Haaland', 'Alan Shearer', 'Thierry Henry'],
+      correctIndex: 1,
+      explanation: 'Erling Haaland scored 36 goals in the 2022-23 Premier League season.',
+    ),
+    _TriviaQuestion(
+      category: "BALLON D'OR",
+      question: "Who won the Men's Ballon d'Or award in 2024?",
+      options: ['Vinícius Jr.', 'Rodri', 'Jude Bellingham', 'Dani Carvajal'],
+      correctIndex: 1,
+      explanation: 'Rodri won after leading Manchester City and Spain to European triumph.',
+    ),
+    _TriviaQuestion(
+      category: 'FOOTBALL LEGENDS',
+      question: 'Which player is famously nicknamed "El Fenómeno"?',
+      options: ['Ronaldinho', 'Cristiano Ronaldo', 'Ronaldo Nazário', 'Romário'],
+      correctIndex: 2,
+      explanation: 'Brazilian icon Ronaldo Luís Nazário de Lima is known as El Fenómeno.',
+    ),
+    _TriviaQuestion(
+      category: 'WORLD CUP',
+      question: 'Which African nation became the first to reach the World Cup semi-finals in 2022?',
+      options: ['Senegal', 'Nigeria', 'Morocco', 'Ghana'],
+      correctIndex: 2,
+      explanation: 'Morocco made history in Qatar 2022 by reaching the semi-finals.',
+    ),
+    _TriviaQuestion(
+      category: 'FOOTBALL LEGENDS',
+      question: "Who is the all-time leading goalscorer in international men's football?",
+      options: ['Lionel Messi', 'Ali Daei', 'Pelé', 'Cristiano Ronaldo'],
+      correctIndex: 3,
+      explanation: 'Cristiano Ronaldo holds the world record with over 130 international goals for Portugal.',
+    ),
+  ];
 
-  // ── Pixel-Perfect Goal Post Alignment Constants ─────────────────────────
-  // Measured from goal_post_stadium.png (1024×1024):
-  //   Left Post X: 0.16, Right Post X: 0.84, Crossbar Y: 0.38
-  // Flutter Alignment maps: -1.0 = left/top, +1.0 = right/bottom
-  // Conversion: alignment.x = (pixelFraction - 0.5) * 2
-  //   Left post:  (0.16 - 0.5)*2 = -0.68
-  //   Right post: (0.84 - 0.5)*2 = +0.68
-  //   Crossbar:   (0.38 - 0.5)*2 = -0.24
-  //   Goal line:  (0.55 - 0.5)*2 = +0.10
-  //   GK stand:   (0.48 - 0.5)*2 = -0.04
-
-  // Goalkeeper alignments (CLAMPED inside goal posts)
-  // GK feet on goal line: Y=0.55 in image → Alignment Y = (0.55-0.5)*2 = +0.10
-  Alignment _goalieAlignment = const Alignment(0.0, 0.10); // Centered ON the goal line
-  // Ball alignment
-  Alignment _ballAlignment = const Alignment(0.0, 0.60); // Penalty spot
-  // Striker alignment
-  Alignment _strikerAlignment = const Alignment(0.0, 0.76);
-
-  // Sprite state for goalkeeper/striker pose swap (DLS style)
-  String _gkSpritePath = 'assets/images/png/gk_standing.png';
-  String _strikerSpritePath = 'assets/images/png/striker_standing.png';
-
-  // Rotation & scale transformations
-  double _goalieRotation = 0.0;
-  double _strikerScale = 1.0;
-  double _strikerRotation = 0.0;
-  double _ballScale = 1.0;
-  double _ballOpacity = 1.0;
-
-  // Text alert overlays
-  double _msgScale = 0.0;
-  double _msgOpacity = 0.0;
-  bool _showSiuuOverlay = false;
-
+  late List<_TriviaQuestion> _selectedQuiz;
+  int _currentIndex = 0;
+  int? _selectedAnswerIndex;
+  bool _isAnswerRevealed = false;
+  int _score = 0;
+  int _timeLeft = 10;
+  Timer? _timer;
   bool _isFinishing = false;
+  bool _isTimedOut = false;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
-  void _onDirectionSelected(String dir) async {
-    setState(() {
-      _isSubmitted = true;
-      _isLoading = true;
-      _ballOpacity = 1.0;
-    });
-
-    final res = await ref.read(managerGameProvider.notifier).submitAction(_currentRound, dir);
-    if (res == null) {
-      setState(() {
-        _isSubmitted = false;
-        _isLoading = false;
-      });
-      return;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startResult.triviaQuestions.isNotEmpty) {
+      _selectedQuiz = widget.startResult.triviaQuestions
+          .map((q) => _TriviaQuestion(
+                category: q.category.replaceAll(RegExp(r'[^a-zA-Z0-9\s&]'), '').trim(),
+                question: q.question,
+                options: q.options,
+                correctIndex: q.correctIndex,
+                explanation: q.explanation,
+              ))
+          .toList();
+    } else {
+      final shuffled = List<_TriviaQuestion>.from(_allQuestions)..shuffle();
+      _selectedQuiz = shuffled.take(5).toList();
     }
-
-    setState(() {
-      _isLoading = false;
-      _isGoal = res.isGoal;
-
-      // ── Goalkeeper dive + sprite swap (DLS style) ────────────────────
-      // GK stands on goal line at Y=+0.10
-      // Dive positions: slightly above goal line for athletic leap
-      final goalieDir = _currentRound == 0 ? dir : res.aiDirection;
-      if (goalieDir == 'LEFT') {
-        _goalieAlignment = const Alignment(-0.48, 0.04); // Dive left, slightly up from goal line
-        _goalieRotation = 0.0;
-        _gkSpritePath = 'assets/images/png/gk_dive_left.png';
-      } else if (goalieDir == 'RIGHT') {
-        _goalieAlignment = const Alignment(0.48, 0.04); // Dive right, slightly up
-        _goalieRotation = 0.0;
-        _gkSpritePath = 'assets/images/png/gk_dive_right.png';
-      } else {
-        _goalieAlignment = const Alignment(0.0, -0.02); // Jump up for center save
-        _goalieRotation = 0.0;
-        _gkSpritePath = 'assets/images/png/gk_standing.png';
-      }
-
-      // ── Striker run-up & kick + sprite swap ──────────────────────────
-      if (_currentRound == 1) {
-        _strikerAlignment = const Alignment(0.0, 0.50);
-        _strikerScale = 1.08;
-        _strikerRotation = -0.02;
-        _strikerSpritePath = 'assets/images/png/striker_kick.png';
-      }
-
-      // ── Ball trajectory INSIDE the net frame ────────────────────────
-      // Ball targets clamped inside posts:
-      //   Left target:  x=-0.48 (inside left post)
-      //   Right target: x=+0.48 (inside right post)
-      //   Center:       x=0.0
-      //   All targets:  y=-0.16 to -0.20 (below crossbar at -0.24)
-      final ballDir = _currentRound == 0 ? res.aiDirection : dir;
-      if (ballDir == 'LEFT') {
-        _ballAlignment = const Alignment(-0.48, -0.16);
-        _ballScale = 0.35;
-      } else if (ballDir == 'RIGHT') {
-        _ballAlignment = const Alignment(0.48, -0.16);
-        _ballScale = 0.35;
-      } else {
-        _ballAlignment = const Alignment(0.0, -0.20);
-        _ballScale = 0.35;
-      }
-    });
-
-    // ── Ball enters net & vanishes if Goal ─────────────────────────
-    Future.delayed(const Duration(milliseconds: 280), () {
-      if (mounted && res.isGoal) {
-        setState(() {
-          _ballOpacity = 0.0; // Completely vanishes deep inside net
-        });
-      }
-    });
-
-    // Reset striker after kick follow-through
-    await Future.delayed(const Duration(milliseconds: 350));
-    if (mounted && _currentRound == 1) {
-      setState(() {
-        _strikerAlignment = const Alignment(0.0, 0.76);
-        _strikerScale = 1.0;
-        _strikerRotation = 0.0;
-      });
-    }
-
-    await Future.delayed(const Duration(milliseconds: 450));
-    if (mounted) {
-      setState(() {
-        _msgScale = 1.0;
-        _msgOpacity = 1.0;
-        // Trigger SIUUU popup if user scored!
-        if (_currentRound == 1 && _isGoal == true) {
-          _showSiuuOverlay = true;
-        }
-      });
-    }
-
-    // Wait and advance state
-    await Future.delayed(const Duration(milliseconds: 2500));
-    if (mounted) {
-      if (_currentRound == 0) {
-        // Reset shootout alignments for next round (STRIKE)
-        setState(() {
-          _currentRound = 1;
-          _isSubmitted = false;
-          _isGoal = null;
-          _goalieAlignment = const Alignment(0.0, 0.10); // GK on goal line
-          _ballAlignment = const Alignment(0.0, 0.60);
-          _ballScale = 1.0;
-          _ballOpacity = 1.0;
-          _goalieRotation = 0.0;
-          _msgScale = 0.0;
-          _msgOpacity = 0.0;
-          // Reset sprites to standing poses for next round
-          _gkSpritePath = 'assets/images/png/gk_standing.png';
-          _strikerSpritePath = 'assets/images/png/striker_standing.png';
-        });
-      } else {
-        // Complete the match
-        _finishMatch();
-      }
-    }
+    _startTimer();
   }
 
-  void _finishMatch() async {
-    setState(() {
-      _showSiuuOverlay = false;
-      _isFinishing = true;
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    setState(() => _timeLeft = 10);
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_timeLeft > 1) {
+        setState(() => _timeLeft--);
+        if (_timeLeft <= 3) {
+          _playSound('audio/trivia_tick.wav');
+        }
+      } else {
+        _timer?.cancel();
+        _onTimeExpired();
+      }
     });
+  }
+
+  void _playSound(String assetPath) async {
+    final soundEnabled = ref.read(soundSettingsProvider);
+    if (!soundEnabled) return;
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.play(AssetSource(assetPath));
+    } catch (_) {}
+  }
+
+  void _onTimeExpired() {
+    if (_isAnswerRevealed || _isTimedOut) return;
+    _timer?.cancel();
+    HapticFeedback.heavyImpact();
+    _playSound('audio/trivia_timeout.wav');
+    setState(() {
+      _isTimedOut = true;
+      _isAnswerRevealed = true;
+      _selectedAnswerIndex = -1;
+    });
+  }
+
+  void _onAnswerSelected(int index) {
+    if (_isAnswerRevealed) return;
+
+    _timer?.cancel();
+    final isCorrect = index == _selectedQuiz[_currentIndex].correctIndex;
+
+    if (isCorrect) {
+      HapticFeedback.heavyImpact();
+      _playSound('audio/trivia_correct.wav');
+      _score++;
+    } else {
+      HapticFeedback.mediumImpact();
+      _playSound('audio/trivia_wrong.wav');
+    }
+
+    setState(() {
+      _selectedAnswerIndex = index;
+      _isAnswerRevealed = true;
+    });
+
+    _advanceAfterDelay();
+  }
+
+  void _advanceAfterDelay() {
+    Timer(const Duration(milliseconds: 1800), () {
+      if (!mounted) return;
+      if (_currentIndex < _selectedQuiz.length - 1) {
+        setState(() {
+          _currentIndex++;
+          _selectedAnswerIndex = null;
+          _isAnswerRevealed = false;
+        });
+        _startTimer();
+      } else {
+        _finishGame();
+      }
+    });
+  }
+
+  void _finishGame() async {
+    setState(() => _isFinishing = true);
 
     final result = await ref.read(managerGameProvider.notifier).finishMatch();
     if (!mounted) return;
 
-    setState(() {
-      _isFinishing = false;
-    });
+    setState(() => _isFinishing = false);
+    Navigator.of(context).pop();
+
+    final isWin = _score >= 4;
+    final coinsWon = _score == 5 ? 500 : (_score == 4 ? 300 : (_score == 3 ? 100 : 0));
 
     if (result != null) {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (_) => ResultDialog(
-          segment: result.isWin
-              ? r'$5+500coins'
-              : (result.scoreUser == result.scoreAi ? 'no_win' : 'lost_all'),
-          coinsWon: result.coinsWon,
-          message: result.message,
+        builder: (ctx) => ResultDialog(
+          segment: isWin ? r'$5+500coins' : 'lost_all',
+          coinsWon: coinsWon,
+          message: isWin
+              ? 'Genius Football IQ! You scored $_score/5 correct and won $coinsWon Coins!'
+              : 'You scored $_score/5 correct. Score 4/5 or 5/5 next time to unlock the 500 coins jackpot!',
         ),
-      ).then((_) {
-        widget.onFinished();
-        if (mounted) {
-          Navigator.pop(context); // Pop the overlay
-        }
-      });
+      ).then((_) => widget.onFinished());
     } else {
       widget.onFinished();
-      Navigator.pop(context);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final gameState = ref.watch(managerGameProvider);
-    final authState = ref.watch(authNotifierProvider);
-    final email = authState.user?.email ?? '';
-    final userName = email.isNotEmpty && email.contains('@')
-        ? email.split('@').first.toUpperCase()
-        : 'USER';
-
-    final title = _currentRound == 0 ? '🧤 DIVE TO SAVE!' : '⚽ SHOOT TO SCORE!';
-    final subtitle = _currentRound == 0
-        ? 'AI Striker is shooting. Dive to protect your goal!'
-        : 'Aim for the net corners to score past the AI goalkeeper.';
+    final q = _selectedQuiz[_currentIndex];
 
     return Scaffold(
-      backgroundColor: const Color(0xFF09090B),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Stack(
           children: [
             Column(
               children: [
-                // Scoreboard Banner
+                // ── Top Header ──────────────────────────────────────────────
                 Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        _currentRound == 0 ? 'ROUND 1/2: DEFEND' : 'ROUND 2/2: STRIKE',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.brandBlue,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
-                        ),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded, color: Colors.white),
+                            onPressed: () {
+                              if (_currentIndex == 0 && _selectedAnswerIndex == null) {
+                                ref.read(managerGameProvider.notifier).cancelMatch(widget.startResult.matchId);
+                                AppToast.showInfo(context, 'Match cancelled. 20 coins refunded!');
+                              }
+                              Navigator.of(context).pop();
+                              widget.onFinished();
+                            },
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'QUESTION ${_currentIndex + 1}/5',
+                            style: AppTextStyles.titleMedium.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ],
                       ),
+                      // Timer Pill
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.red.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+                          color: _timeLeft <= 3
+                              ? Colors.red.withValues(alpha: 0.15)
+                              : Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: _timeLeft <= 3 ? Colors.redAccent : const Color(0xFF27272A),
+                          ),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
-                            Icon(Icons.timer_outlined, size: 16, color: Colors.redAccent),
-                            SizedBox(width: 4),
+                            Icon(
+                              Icons.timer_outlined,
+                              size: 16,
+                              color: _timeLeft <= 3 ? Colors.redAccent : Colors.white,
+                            ),
+                            const SizedBox(width: 6),
                             Text(
-                              'SHOOTOUT',
+                              '${_timeLeft}s',
                               style: TextStyle(
-                                color: Colors.redAccent,
+                                color: _timeLeft <= 3 ? Colors.redAccent : Colors.white,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 12,
+                                fontSize: 13,
                               ),
                             ),
                           ],
@@ -606,310 +774,172 @@ class _PenaltyShootoutOverlayState extends ConsumerState<_PenaltyShootoutOverlay
                   ),
                 ),
 
-                // Team Scores Row
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1F1F23),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                // ── Progress Bar ────────────────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: (_currentIndex + 1) / 5.0,
+                      backgroundColor: const Color(0xFF27272A),
+                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      minHeight: 4,
+                    ),
                   ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // ── Score & Category Pill ───────────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFF27272A)),
+                        ),
                         child: Text(
-                          userName,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+                          q.category,
+                          style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                       ),
                       Text(
-                        '${gameState.currentScoreUser}',
-                        style: AppTextStyles.headlineLarge.copyWith(
-                          color: AppColors.brandBlue,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          ':',
-                          style: TextStyle(color: Colors.white70, fontSize: 24, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      Text(
-                        '${gameState.currentScoreAi}',
-                        style: AppTextStyles.headlineLarge.copyWith(
-                          color: Colors.redAccent,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const Expanded(
-                        child: Text(
-                          'PREDICT KING',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white60,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
+                        'SCORE: $_score/5',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
 
-                // ── Penalty Shootout Arena ───────────────────────────────────
+                // ── Question Card ───────────────────────────────────────────
                 Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF141417),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: AppColors.brandBlue.withValues(alpha: 0.35),
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.brandBlue.withValues(alpha: 0.15),
-                          blurRadius: 20,
-                          spreadRadius: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF141417),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: const Color(0xFF27272A)),
+                          ),
+                          child: Text(
+                            q.question,
+                            style: AppTextStyles.titleMedium.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              height: 1.35,
+                            ),
+                          ),
                         ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(22),
-                      child: Stack(
-                        children: [
-                          // ── Real Goal Post Stadium Background Image ──
-                          Positioned.fill(
-                            child: Image.asset(
-                              'assets/images/png/goal_post_stadium.png',
-                              fit: BoxFit.cover,
-                            ),
-                          ),
 
-                          // ── Dark spotlight overlay for dramatic atmospheric depth ──
-                          Positioned.fill(
-                            child: Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.15),
-                                    Colors.transparent,
-                                    Colors.black.withValues(alpha: 0.35),
-                                  ],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                ),
-                              ),
-                            ),
-                          ),
+                        const SizedBox(height: 20),
 
-                          // ── Goalkeeper (DLS sprite swap: standing → dive) ──
-                          Positioned.fill(
-                            child: AnimatedAlign(
-                              alignment: _goalieAlignment,
-                              duration: const Duration(milliseconds: 500),
-                              curve: Curves.easeOutBack,
-                              child: AnimatedRotation(
-                                turns: _goalieRotation,
-                                duration: const Duration(milliseconds: 500),
-                                curve: Curves.easeOutBack,
-                                child: Image.asset(
-                                  _gkSpritePath,
-                                  width: 120,
-                                  height: 120,
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                          ),
+                        // ── 4 Option Cards ──────────────────────────────────
+                        Expanded(
+                          child: ListView.separated(
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: q.options.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 10),
+                            itemBuilder: (context, idx) {
+                              final option = q.options[idx];
+                              final isSelected = _selectedAnswerIndex == idx;
+                              final isCorrect = idx == q.correctIndex;
 
-                          // ── Striker Cutout ──
-                          // ── Striker (DLS sprite swap: standing → kick) ──
-                          if (_currentRound == 1)
-                            Positioned.fill(
-                              child: AnimatedAlign(
-                                alignment: _strikerAlignment,
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeOutCubic,
-                                child: AnimatedScale(
-                                  scale: _strikerScale,
-                                  duration: const Duration(milliseconds: 300),
-                                  child: AnimatedRotation(
-                                    turns: _strikerRotation,
-                                    duration: const Duration(milliseconds: 300),
-                                    child: Image.asset(
-                                      _strikerSpritePath,
-                                      width: 130,
-                                      height: 130,
-                                      fit: BoxFit.contain,
-                                    ),
+                              Color bg = const Color(0xFF1F1F23);
+                              Color border = const Color(0xFF27272A);
+                              Color textColor = Colors.white;
+
+                              if (_isAnswerRevealed) {
+                                if (isCorrect) {
+                                  bg = const Color(0xFF10B981).withValues(alpha: 0.2);
+                                  border = const Color(0xFF10B981);
+                                  textColor = const Color(0xFF34D399);
+                                } else if (isSelected) {
+                                  bg = const Color(0xFFF43F5E).withValues(alpha: 0.2);
+                                  border = const Color(0xFFF43F5E);
+                                  textColor = const Color(0xFFFB7185);
+                                }
+                              }
+
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: _isAnswerRevealed ? null : () => _onAnswerSelected(idx),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 250),
+                                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                                  decoration: BoxDecoration(
+                                    color: bg,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: border, width: isSelected || (_isAnswerRevealed && isCorrect) ? 1.5 : 1),
                                   ),
-                                ),
-                              ),
-                            ),
-
-                          // ── Soccer Ball (independent object — real PNG) ──
-                          Positioned.fill(
-                            child: AnimatedAlign(
-                              alignment: _ballAlignment,
-                              duration: const Duration(milliseconds: 450),
-                              curve: Curves.easeOutCubic,
-                              child: AnimatedOpacity(
-                                opacity: _ballOpacity,
-                                duration: const Duration(milliseconds: 250),
-                                child: AnimatedScale(
-                                  scale: _ballScale,
-                                  duration: const Duration(milliseconds: 450),
-                                  curve: Curves.easeOutCubic,
-                                  child: Container(
-                                    width: 34,
-                                    height: 34,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black45,
-                                          blurRadius: 6,
-                                          offset: Offset(0, 3),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.06),
+                                          shape: BoxShape.circle,
                                         ),
-                                      ],
-                                    ),
-                                    child: ClipOval(
-                                      child: Image.asset(
-                                        'assets/images/png/soccer_ball.png',
-                                        width: 34,
-                                        height: 34,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-
-                          // ── Result text (Top floating chat pill badge above goal post) ──
-                          if (_isSubmitted && !_isLoading && !_showSiuuOverlay)
-                            Positioned(
-                              top: 14,
-                              left: 0,
-                              right: 0,
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                child: AnimatedScale(
-                                  scale: _msgScale,
-                                  duration: const Duration(milliseconds: 350),
-                                  child: AnimatedOpacity(
-                                    opacity: _msgOpacity,
-                                    duration: const Duration(milliseconds: 350),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: _isGoal == true
-                                            ? const Color(0xFF00E676)
-                                            : const Color(0xFFFF1744),
-                                        borderRadius: BorderRadius.circular(24),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: (_isGoal == true
-                                                    ? const Color(0xFF00E676)
-                                                    : const Color(0xFFFF1744))
-                                                .withValues(alpha: 0.5),
-                                            blurRadius: 16,
-                                            spreadRadius: 2,
-                                          ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            _isGoal == true ? '⚽ GOAL!' : '🧤 SAVED!',
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: 1.5,
+                                        child: Center(
+                                          child: Text(
+                                            String.fromCharCode(65 + idx),
+                                            style: TextStyle(
+                                              color: textColor,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
                                             ),
                                           ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Text(
+                                          option,
+                                          style: AppTextStyles.bodyMedium.copyWith(
+                                            color: textColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      if (_isAnswerRevealed && isCorrect)
+                                        const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 20)
+                                      else if (_isAnswerRevealed && isSelected && !isCorrect)
+                                        const Icon(Icons.cancel_rounded, color: Color(0xFFF43F5E), size: 20),
+                                    ],
                                   ),
                                 ),
+                              );
+                            },
+                          ),
+                        ),
+
+                        // Explanation pill
+                        if (_isAnswerRevealed)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFF27272A)),
                               ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Controls area
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF18181B),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          title,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          textAlign: TextAlign.center,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: Colors.white60,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (!_isSubmitted)
-                          Row(
-                            children: [
-                              _buildDirectionButton('LEFT', Icons.keyboard_arrow_left_rounded),
-                              const SizedBox(width: 8),
-                              _buildDirectionButton('CENTER', Icons.keyboard_arrow_up_rounded),
-                              const SizedBox(width: 8),
-                              _buildDirectionButton('RIGHT', Icons.keyboard_arrow_right_rounded),
-                            ],
-                          )
-                        else
-                          SizedBox(
-                            height: 60,
-                            child: Center(
-                              child: _isLoading
-                                  ? const CircularProgressIndicator(color: AppColors.brandBlue)
-                                  : Text(
-                                      _isGoal == true
-                                          ? (_currentRound == 0 ? 'AI scored past your goalkeeper!' : 'You scored! 🎉')
-                                          : (_currentRound == 0 ? 'Splendid save! 🧤' : 'Keeper blocked your shot!'),
-                                      style: AppTextStyles.bodyMedium.copyWith(
-                                        color: Colors.white70,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                              child: Text(
+                                q.explanation,
+                                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              ),
                             ),
                           ),
                       ],
@@ -919,44 +949,72 @@ class _PenaltyShootoutOverlayState extends ConsumerState<_PenaltyShootoutOverlay
               ],
             ),
 
-            // ── SIUUU celebration popup overlay ──
-            if (_showSiuuOverlay)
+            // ── Game Over on Time Out Overlay ─────────────────────────────
+            if (_isTimedOut)
               Positioned.fill(
                 child: Container(
                   color: Colors.black87,
+                  padding: const EdgeInsets.all(24),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Striker sticker SIUUU pose
-                        Transform.scale(
-                          scale: 1.4,
-                          child: Image.asset(
-                            'assets/images/png/striker_kick.png',
-                            height: 220,
-                            fit: BoxFit.contain,
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.redAccent.withValues(alpha: 0.4),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.timer_off_outlined,
+                            color: Colors.redAccent,
+                            size: 52,
                           ),
                         ),
-                        const SizedBox(height: 32),
-                        // Golden SIUUU text
+                        const SizedBox(height: 20),
                         Text(
-                          'SIUUU!!!',
-                          style: AppTextStyles.headlineLarge.copyWith(
-                            color: const Color(0xFFFFD700), // Gold glow
-                            fontSize: 48,
+                          'GAME OVER',
+                          style: AppTextStyles.headlineMedium.copyWith(
+                            color: Colors.redAccent,
                             fontWeight: FontWeight.w900,
-                            shadows: [
-                              const Shadow(color: Colors.orange, blurRadius: 16),
-                            ],
+                            letterSpacing: 1.5,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          'PREDICTED A GOAL',
-                          style: AppTextStyles.titleMedium.copyWith(
-                            color: Colors.white,
-                            letterSpacing: 1.5,
-                            fontWeight: FontWeight.bold,
+                        const Text(
+                          'TIME EXPIRED\nYou did not answer within 10 seconds.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: Colors.black,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              elevation: 0,
+                            ),
+                            onPressed: _finishGame,
+                            child: Text(
+                              'Exit Match',
+                              style: AppTextStyles.bodyLarge.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -965,57 +1023,26 @@ class _PenaltyShootoutOverlayState extends ConsumerState<_PenaltyShootoutOverlay
                 ),
               ),
 
-            // ── Finishing Match overlay indicator ──
+            // ── Match Finishing Progress Overlay ────────────────────────────
             if (_isFinishing)
               Positioned.fill(
                 child: Container(
-                  color: Colors.black.withValues(alpha: 0.9),
-                  child: Center(
+                  color: Colors.black87,
+                  child: const Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const CircularProgressIndicator(color: AppColors.brandBlue),
-                        const SizedBox(height: 16),
+                        CircularProgressIndicator(color: Colors.white),
+                        SizedBox(height: 16),
                         Text(
-                          'Crunching match stats...',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          'Calculating final score & rewards...',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDirectionButton(String dir, IconData icon) {
-    return Expanded(
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.white.withValues(alpha: 0.05),
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Colors.white10),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          elevation: 0,
-        ),
-        onPressed: () => _onDirectionSelected(dir),
-        child: Column(
-          children: [
-            Icon(icon, size: 24, color: AppColors.brandBlue),
-            const SizedBox(height: 4),
-            Text(
-              dir,
-              style: AppTextStyles.labelSmall.copyWith(fontWeight: FontWeight.bold),
-            ),
           ],
         ),
       ),

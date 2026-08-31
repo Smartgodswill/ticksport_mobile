@@ -44,7 +44,7 @@ class SimEvent {
 class ActionMoment {
   final int index;
   final int min;
-  final String type; // "DEFEND" | "ATTACK"
+  final String type;
   final String commentary;
 
   const ActionMoment({
@@ -62,15 +62,45 @@ class ActionMoment {
       );
 }
 
+class TriviaQuestionModel {
+  final String category;
+  final String question;
+  final List<String> options;
+  final int correctIndex;
+  final String explanation;
+
+  const TriviaQuestionModel({
+    required this.category,
+    required this.question,
+    required this.options,
+    required this.correctIndex,
+    required this.explanation,
+  });
+
+  factory TriviaQuestionModel.fromJson(Map<String, dynamic> json) =>
+      TriviaQuestionModel(
+        category: json['category'] as String? ?? 'FOOTBALL ⚽',
+        question: json['question'] as String? ?? '',
+        options: (json['options'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            [],
+        correctIndex: json['correctIndex'] as int? ?? 0,
+        explanation: json['explanation'] as String? ?? '',
+      );
+}
+
 class StartMatchResult {
   final String matchId;
   final List<ActionMoment> actionMoments;
   final List<SimEvent> events;
+  final List<TriviaQuestionModel> triviaQuestions;
 
   const StartMatchResult({
     required this.matchId,
     required this.actionMoments,
     required this.events,
+    this.triviaQuestions = const [],
   });
 
   factory StartMatchResult.fromJson(Map<String, dynamic> json) {
@@ -82,17 +112,22 @@ class StartMatchResult {
             ?.map((e) => SimEvent.fromJson(e as Map<String, dynamic>))
             .toList() ??
         [];
+    final questions = (json['triviaQuestions'] as List<dynamic>?)
+            ?.map((e) => TriviaQuestionModel.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [];
     return StartMatchResult(
       matchId: json['matchId'] as String? ?? '',
       actionMoments: moments,
       events: evs,
+      triviaQuestions: questions,
     );
   }
 }
 
 class ActionResult {
   final bool isGoal;
-  final String aiDirection; // "LEFT" | "CENTER" | "RIGHT"
+  final String aiDirection;
   final int scoreUser;
   final int scoreAi;
   final List<SimEvent> events;
@@ -193,6 +228,13 @@ class ManagerGameDatasource {
       },
     );
     return ActionResult.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  Future<void> cancelMatch(String matchId) async {
+    await _dio.post(
+      '/manager-game/cancel',
+      data: {'matchId': matchId},
+    );
   }
 
   Future<MatchResult> finishMatch(String matchId) async {
