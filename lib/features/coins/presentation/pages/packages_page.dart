@@ -289,7 +289,7 @@ class _PackagesPageState extends ConsumerState<PackagesPage> {
               ),
               const SizedBox(height: 16),
               const Text(
-                "TickSport VIP Pro",
+                "Predict VIP Pro",
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w900,

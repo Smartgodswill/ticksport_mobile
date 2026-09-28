@@ -197,7 +197,7 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  'STAKED ODDS',
+                  'MATCH RATIO',
                   style: AppTextStyles.labelSmall.copyWith(
                     color: AppColors.brandBlue,
                     letterSpacing: 1.2,
@@ -244,7 +244,7 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text(
-                  'Staked Coins',
+                  'Committed Coins',
                   style: AppTextStyles.bodySmall.copyWith(color: textSecondary, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
@@ -321,7 +321,7 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
           borderCol,
           isBoldValue: true,
         ),
-        _buildDetailRow('Staked On', stakedTime, textPrimary, textSecondary, borderCol),
+        _buildDetailRow('Submitted On', stakedTime, textPrimary, textSecondary, borderCol),
         if (detail.matchDate != null)
           _buildDetailRow(
             'Match Date',
@@ -378,16 +378,16 @@ class _PredictionDetailBottomSheetState extends ConsumerState<PredictionDetailBo
     String infoText = '';
     switch (detail.status.toUpperCase()) {
       case 'PENDING':
-        infoText = 'This prediction is pending. If your pick is correct when the match finishes, you will be rewarded with your stake plus an additional 20 coins.';
+        infoText = 'This prediction is pending. If your pick is correct when the match finishes, you will receive your committed coins plus an additional 20 coin bonus.';
         break;
       case 'WON':
-        infoText = 'Congratulations! Your prediction won. Staked coins along with a flat 20 coin bonus have been credited to your balance.';
+        infoText = 'Congratulations! Your prediction was correct. Your committed coins along with a 20 coin bonus have been credited to your balance.';
         break;
       case 'LOST':
         infoText = 'This prediction was settled as lost. Better luck next time!';
         break;
       case 'VOID':
-        infoText = 'This match was cancelled, postponed, or voided. Your initial stake has been fully refunded back to your coin balance.';
+        infoText = 'This match was cancelled, postponed, or voided. Your committed coins have been fully refunded back to your balance.';
         break;
       default:
         infoText = 'Status update details will appear here.';

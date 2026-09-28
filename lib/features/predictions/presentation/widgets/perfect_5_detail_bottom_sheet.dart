@@ -149,7 +149,7 @@ class Perfect5DetailBottomSheet extends StatelessWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text("ENTRY STAKE", style: TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+                                const Text("ENTRY FEE", style: TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [

@@ -1,3 +1,4 @@
+import '../../../gamification/data/models/weekly_reward_model.dart';
 class PredictionDetail {
   final String predictionId;
   final String match;
@@ -169,6 +170,7 @@ class TransactionDetailModel {
   final StreakDetail? streakDetail;
   final SpinDetail? spinDetail;
   final IapDetail? iapDetail;
+  final WeeklyRewardDropModel? weeklyDropDetail;
   final LedgerAudit ledger;
 
   TransactionDetailModel({
@@ -187,6 +189,7 @@ class TransactionDetailModel {
     this.streakDetail,
     this.spinDetail,
     this.iapDetail,
+    this.weeklyDropDetail,
     required this.ledger,
   });
 
@@ -214,6 +217,9 @@ class TransactionDetailModel {
           : null,
       iapDetail: json['iapDetail'] != null
           ? IapDetail.fromJson(Map<String, dynamic>.from(json['iapDetail'] as Map))
+          : null,
+      weeklyDropDetail: json['weeklyDropDetail'] != null
+          ? WeeklyRewardDropModel.fromJson(Map<String, dynamic>.from(json['weeklyDropDetail'] as Map))
           : null,
       ledger: json['ledger'] != null
           ? LedgerAudit.fromJson(Map<String, dynamic>.from(json['ledger'] as Map))

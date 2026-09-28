@@ -58,3 +58,4 @@ final matchLiveCenterProvider = FutureProvider.family<WatchMatchResult?, String>
 
 
 final selectedLeagueFilterProvider = StateProvider<String>((ref) => 'All Matches');
+final selectedScheduleDateProvider = StateProvider<String>((ref) => todayKey);

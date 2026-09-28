@@ -277,11 +277,14 @@ class MatchesDatasource {
   }
 
   Future<NewsCommentItem> addNewsComment(String newsId, String content, {String? parentId}) async {
-    final res = await _dio.post('/news/comments', data: {
+    final payload = <String, dynamic>{
       'newsId': newsId,
       'content': content,
-      'parentId': ?parentId,
-    });
+    };
+    if (parentId != null) {
+      payload['parentId'] = parentId;
+    }
+    final res = await _dio.post('/news/comments', data: payload);
     final data = (res.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
     return NewsCommentItem.fromJson(data);
   }

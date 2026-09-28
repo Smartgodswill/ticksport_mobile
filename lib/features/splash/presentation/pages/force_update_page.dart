@@ -24,12 +24,13 @@ class ForceUpdatePage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.darkBg,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.darkBg,
           image: DecorationImage(
-            image: AssetImage('assets/images/png/introimage.png'),
+            image: const AssetImage('assets/images/png/introimage.png'),
             fit: BoxFit.cover,
             opacity: 0.05,
+            onError: (exception, stackTrace) {},
           ),
         ),
         child: Stack(

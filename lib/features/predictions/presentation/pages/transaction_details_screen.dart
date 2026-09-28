@@ -3,12 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../config/routes/route_names.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../data/models/transaction_detail_model.dart';
 import '../providers/predictions_provider.dart';
+import '../../../gamification/data/models/weekly_reward_model.dart';
+import '../../../gamification/presentation/widgets/weekly_pro_drop_dialog.dart';
 
 class TransactionDetailsScreen extends ConsumerWidget {
   final String transactionId;
@@ -29,6 +32,16 @@ class TransactionDetailsScreen extends ConsumerWidget {
 
     final detailAsync = ref.watch(transactionDetailProvider(transactionId));
 
+    void handleBack() {
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(RouteNames.transactions);
+      }
+    }
+
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
@@ -37,7 +50,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
         scrolledUnderElevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 20),
-          onPressed: () => context.pop(),
+          onPressed: handleBack,
         ),
         title: Text(
           "Transaction Details",
@@ -221,6 +234,9 @@ class TransactionDetailsScreen extends ConsumerWidget {
           if (tx.iapDetail != null)
             _buildIapCard(tx.iapDetail!, cardBg, borderColor, textPrimary, textSecondary),
 
+          if (tx.weeklyDropDetail != null)
+            _buildWeeklyDropCard(context, tx.weeklyDropDetail!, cardBg, borderColor, textPrimary, textSecondary),
+
           const SizedBox(height: 20),
 
           // ── 3. Financial Ledger & Audit Card ──────────────────────────────
@@ -286,7 +302,15 @@ class TransactionDetailsScreen extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () => context.pop(),
+                  onPressed: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    } else if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go(RouteNames.transactions);
+                    }
+                  },
                   icon: const Icon(Icons.history_rounded, size: 16),
                   label: const Text("Done", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                   style: ElevatedButton.styleFrom(
@@ -306,6 +330,243 @@ class TransactionDetailsScreen extends ConsumerWidget {
   }
 
   // ── Context Card: Match Prediction ──────────────────────────────────────────
+
+  // ── Context Card: Weekly Pro FUT Mystery Drop ──────────────────────────────
+  Widget _buildWeeklyDropCard(
+    BuildContext context,
+    WeeklyRewardDropModel drop,
+    Color cardBg,
+    Color borderColor,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final isGold = drop.isGoldTier;
+    final goldColor = isGold ? const Color(0xFFF59E0B) : const Color(0xFFE4E4E7);
+    final wonDateStr = drop.claimedAt != null
+        ? DateFormat('EEEE, MMM d, yyyy · h:mm a').format(drop.claimedAt!.toLocal())
+        : null;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: goldColor.withValues(alpha: 0.45), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: goldColor.withValues(alpha: 0.12),
+            blurRadius: 20,
+            spreadRadius: 1,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: goldColor.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.military_tech_rounded, color: goldColor, size: 20),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'WEEKLY PRO FUT CARD',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.8,
+                      color: goldColor,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: goldColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: goldColor.withValues(alpha: 0.5)),
+                ),
+                child: Text(
+                  drop.chestTier,
+                  style: TextStyle(
+                    color: goldColor,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // OVR Rating & Card Summary
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(
+                    colors: isGold
+                        ? const [Color(0xFFF59E0B), Color(0xFFB45309)]
+                        : const [Color(0xFF71717A), Color(0xFF3F3F46)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  border: Border.all(color: Colors.white24),
+                ),
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '${drop.card.ovrRating}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        fontFamily: 'monospace',
+                        height: 1.0,
+                      ),
+                    ),
+                    const Text(
+                      'OVR',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      drop.card.rankTitle,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    if (wonDateStr != null)
+                      Text(
+                        'Won: $wonDateStr',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // Mini 6-Stat Grid
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: borderColor),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _miniStat('ACC', '${drop.card.stats.acc}%', goldColor),
+                _miniStat('WIN', '${drop.card.stats.win}', textPrimary),
+                _miniStat('STR', '${drop.card.stats.str}', textPrimary),
+                _miniStat('FIQ', '${drop.card.stats.fiq}', goldColor),
+                _miniStat('PTS', '${drop.card.stats.pts}', textPrimary),
+                _miniStat('MVP', '${drop.card.stats.mvp}', textPrimary),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // View Full FUT Card Modal Button
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                WeeklyProDropDialog.show(context, drop);
+              },
+              icon: const Icon(Icons.style_rounded, size: 18),
+              label: const Text(
+                'VIEW MY FUT CARD',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: goldColor,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                elevation: 4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniStat(String label, String val, Color color) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          val,
+          style: TextStyle(
+            color: color,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w900,
+            fontFamily: 'monospace',
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF71717A),
+            fontSize: 9.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildPredictionCard(
     BuildContext context,
     PredictionDetail pred,
@@ -399,7 +660,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
                 Container(width: 1, height: 28, color: const Color(0xFF334155)),
                 Column(
                   children: [
-                    Text("COINS STAKED", style: TextStyle(fontSize: 10, color: textSecondary, fontWeight: FontWeight.bold)),
+                    Text("COINS COMMITTED", style: TextStyle(fontSize: 10, color: textSecondary, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
                     Text("${pred.coinsStaked}", style: const TextStyle(fontSize: 13.5, color: Colors.white, fontWeight: FontWeight.w900)),
                   ],

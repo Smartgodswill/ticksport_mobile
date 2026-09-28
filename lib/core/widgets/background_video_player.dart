@@ -78,6 +78,9 @@ class _BackgroundVideoPlayerState extends State<BackgroundVideoPlayer> {
             child: Image.asset(
               'assets/images/png/introimage.png',
               fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: AppColors.darkBg,
+              ),
             ),
           ),
 

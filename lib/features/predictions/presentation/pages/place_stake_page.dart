@@ -92,7 +92,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
       appBar: AppBar(
-        title: const Text('Bet Slip'),
+        title: const Text('Confirm Prediction'),
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -189,7 +189,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        'ODDS',
+                        'MULTIPLIER',
                         style: AppTextStyles.labelSmall.copyWith(color: AppColors.brandBlue, letterSpacing: 1.2),
                       ),
                       const SizedBox(height: 4),
@@ -209,7 +209,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Enter Stake Amount',
+                  'Enter Coin Entry',
                   style: AppTextStyles.labelLarge.copyWith(color: textPrimary, fontWeight: FontWeight.bold),
                 ),
                 Row(
@@ -330,7 +330,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'If your prediction wins, you receive your staked coins back along with an extra 20 in-app coins. If the prediction is incorrect or ends in another result, the staked amount is lost.',
+                          'If your prediction is correct, you receive your entered coins back along with a 20 coin bonus. If the prediction is incorrect, the entered coins are forfeited.',
                           style: AppTextStyles.bodySmall.copyWith(color: textSecondary, height: 1.4),
                         ),
                       ),
@@ -361,7 +361,7 @@ class _PlaceStakePageState extends ConsumerState<PlaceStakePage> {
                       ),
                     )
                   : Text(
-                      'Confirm Prediction Stake',
+                      'Confirm Prediction',
                       style: AppTextStyles.titleMedium.copyWith(color: AppColors.black, fontWeight: FontWeight.bold),
                     ),
             ),

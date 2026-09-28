@@ -21,7 +21,7 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/home/presentation/pages/tournament_list_page.dart';
-import '../../features/matches/presentation/pages/news_tab.dart';
+import '../../features/updates/presentation/pages/updates_tab.dart';
 import '../../features/matches/presentation/pages/match_detail_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/coins/presentation/pages/packages_page.dart';
@@ -32,6 +32,14 @@ import 'package:ticksport/features/game/presentation/pages/manager_game_page.dar
 import 'package:ticksport/features/predictions/presentation/pages/predictions_page.dart';
 import 'package:ticksport/features/predictions/presentation/pages/predictions_history_page.dart';
 import 'package:ticksport/features/predictions/presentation/pages/transaction_details_screen.dart';
+import '../../features/fan_club/presentation/pages/fan_club_home_page.dart';
+import '../../features/fan_club/presentation/pages/select_league_page.dart';
+import '../../features/fan_club/presentation/pages/select_club_page.dart';
+import '../../features/fan_club/presentation/pages/club_squad_roster_page.dart';
+import '../../features/fan_club/presentation/pages/player_shortlist_page.dart';
+import '../../features/fan_club/presentation/pages/vote_confirmation_page.dart';
+import '../../features/fan_club/presentation/pages/results_winner_page.dart';
+import '../../features/fan_club/data/models/fan_club_model.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -99,6 +107,64 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.fanClubHome,
+        builder: (context, state) => const FanClubHomePage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.fanClubSelectLeague,
+        builder: (context, state) => const SelectLeaguePage(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.fanClubClubPlayers,
+        builder: (context, state) {
+          final clubId = int.tryParse(state.pathParameters['clubId'] ?? '') ?? 0;
+          final club = state.extra is FanClubTeam ? state.extra as FanClubTeam : null;
+          return ClubSquadRosterPage(clubId: clubId, club: club);
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.fanClubSelectClub,
+        builder: (context, state) {
+          final leagueId = int.tryParse(state.pathParameters['leagueId'] ?? '') ?? 0;
+          final league = state.extra as FanClubLeague?;
+          return SelectClubPage(leagueId: leagueId, league: league);
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.fanClubShortlist,
+        builder: (context, state) {
+          final cycleId = state.pathParameters['cycleId'] ?? '';
+          return PlayerShortlistPage(cycleId: cycleId);
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.fanClubConfirmation,
+        builder: (context, state) {
+          final cycleId = state.pathParameters['cycleId'] ?? '';
+          final extraMap = state.extra as Map<String, dynamic>?;
+          return VoteConfirmationPage(
+            cycleId: cycleId,
+            cycle: extraMap?['cycle'] as VotingCycleDetailModel?,
+            nominee: extraMap?['nominee'] as CycleNomineeModel?,
+            receipt: extraMap?['receipt'] as UserVoteReceipt?,
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: RouteNames.fanClubResults,
+        builder: (context, state) {
+          final cycleId = state.pathParameters['cycleId'] ?? '';
+          return ResultsWinnerPage(cycleId: cycleId);
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: RouteNames.rewards,
         builder: (context, state) => const RewardsScreen(),
       ),
@@ -154,15 +220,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // 1 – News / Matches
+          // 1 – Updates
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: RouteNames.matches,
-                builder: (context, state) => Scaffold(
-                  appBar: AppBar(title: const Text('News')),
-                  body: const NewsTab(),
-                ),
+                builder: (context, state) => const UpdatesTab(),
               ),
             ],
           ),
@@ -364,9 +427,9 @@ class _StandardNavBar extends StatelessWidget {
                 onTap: onTap,
               ),
               _NavItem(
-                icon: Icons.newspaper_outlined,
-                activeIcon: Icons.newspaper_rounded,
-                label: 'News',
+                icon: Icons.campaign_outlined,
+                activeIcon: Icons.campaign_rounded,
+                label: 'Updates',
                 index: 1,
                 currentIndex: currentIndex,
                 onTap: onTap,

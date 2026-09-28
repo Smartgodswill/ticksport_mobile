@@ -1,3 +1,5 @@
+import '../../../config/routes/app_router.dart';
+import '../../../config/routes/route_names.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,8 +104,23 @@ class NotificationService {
     }
   }
 
-  void _handleNotificationClick(RemoteMessage message) {
-    // Redirection can be handled here in the future if desired
+    void _handleNotificationClick(RemoteMessage message) {
+    try {
+      final type = message.data['type']?.toString();
+      final fixtureId = message.data['fixtureId']?.toString();
+      final router = _ref.read(appRouterProvider);
+
+      if (type == 'lineup_alert' && fixtureId != null) {
+        final fId = int.tryParse(fixtureId);
+        if (fId != null) {
+          router.push(RouteNames.matchDetail, extra: {'fixtureId': fId, 'initialTab': 1});
+        }
+      } else if (type == 'weekly_mystery_drop') {
+        router.push(RouteNames.home);
+      }
+    } catch (e) {
+      debugPrint('Error routing FCM notification: $e');
+    }
   }
 }
 

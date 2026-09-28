@@ -1,3 +1,5 @@
+import '../../../gamification/presentation/providers/weekly_reward_provider.dart';
+import '../../../gamification/presentation/widgets/weekly_pro_drop_dialog.dart';
 import 'package:flutter/services.dart';
 import '''../../../gamification/presentation/providers/streak_provider.dart''';
 import 'dart:ui';
@@ -229,7 +231,8 @@ class _HomePageState extends ConsumerState<HomePage>
                 ],
 
                 // ── Daily Login Streak Banner ─────────────────────────────────
-                const _HomeStreakBanner(),
+                                const _HomeStreakBanner(),
+                const _HomeWeeklyProDropBanner(),
 
                 // ── Tab switcher pill at the top ──────────────────────────────
                 Padding(
@@ -1162,7 +1165,10 @@ class _LeagueFilterBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(selectedLeagueFilterProvider);
+    return ListenableBuilder(
+      listenable: tabController,
+      builder: (context, _) {
+        final selected = ref.watch(selectedLeagueFilterProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLiveTab = tabController.index == 0;
 
@@ -1183,7 +1189,8 @@ class _LeagueFilterBar extends ConsumerWidget {
         }
       }
     } else {
-      final fixtures = ref.watch(fixturesProvider(todayKey)).valueOrNull ?? [];
+      final scheduleDate = ref.watch(selectedScheduleDateProvider);
+      final fixtures = ref.watch(fixturesProvider(scheduleDate)).valueOrNull ?? [];
       totalMatches = fixtures.length;
       for (final m in fixtures) {
         final name = m.leagueName.trim();
@@ -1198,7 +1205,78 @@ class _LeagueFilterBar extends ConsumerWidget {
     }
 
     if (totalMatches == 0 && leagueMap.isEmpty) {
-      return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7.5),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF18181D) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF27272A) : const Color(0xFFE2E8F0),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.emoji_events_outlined,
+                    size: 14,
+                    color: isDark ? const Color(0xFFA1A1AA) : const Color(0xFF52525B),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'All Leagues',
+                    style: TextStyle(
+                      color: isDark ? Colors.white : Colors.black87,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '0',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? Colors.white70 : Colors.black54,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF141418) : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF27272A) : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Text(
+                isLiveTab ? '0 Live' : '0 Matches',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     final leagueItems = leagueMap.entries
@@ -1280,13 +1358,15 @@ class _LeagueFilterBar extends ConsumerWidget {
                     const SizedBox(width: 6),
                   ],
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 160),
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.of(context).size.width * 0.32,
+                    ),
                     child: Text(
                       displayTitle,
                       style: TextStyle(
                         color: isFiltered ? Colors.black : (isDark ? Colors.white : Colors.black87),
                         fontWeight: isFiltered ? FontWeight.w900 : FontWeight.w700,
-                        fontSize: 12.5,
+                        fontSize: 12,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1383,6 +1463,8 @@ class _LeagueFilterBar extends ConsumerWidget {
           ),
         ],
       ),
+    );
+      },
     );
   }
 }
@@ -1711,6 +1793,156 @@ class _LeagueSelectorSheetState extends State<_LeagueSelectorSheet> {
               const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _HomeWeeklyProDropBanner extends ConsumerWidget {
+  const _HomeWeeklyProDropBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rewardAsync = ref.watch(activeWeeklyRewardProvider);
+    final data = rewardAsync.valueOrNull;
+    if (data == null || !data.hasReward || data.reward == null) {
+      return const SizedBox.shrink();
+    }
+
+    final drop = data.reward!;
+    final isGoldTier = drop.isGoldTier;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tierColor = isGoldTier ? const Color(0xFFF59E0B) : const Color(0xFFE4E4E7);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: InkWell(
+        onTap: () => WeeklyProDropDialog.show(context, drop),
+        borderRadius: BorderRadius.circular(20),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    tierColor.withValues(alpha: 0.18),
+                    isDark ? const Color(0xFF141416) : Colors.white,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: tierColor.withValues(alpha: 0.55),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: tierColor.withValues(alpha: 0.2),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: tierColor.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: tierColor.withValues(alpha: 0.6), width: 1.5),
+                    ),
+                    child: Center(
+                      child: Text(
+                        isGoldTier ? '👑' : '🎁',
+                        style: const TextStyle(fontSize: 18),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'WEEKLY PRO DROP',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                  color: tierColor,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: tierColor.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(
+                                drop.chestTier,
+                                style: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: tierColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isGoldTier
+                              ? 'Your ${drop.card.ovrRating} OVR FUT Card + 200 Free Coins!'
+                              : 'Your ${drop.card.ovrRating} OVR Weekly Card is ready!',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: tierColor,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Text(
+                      'OPEN 🎁',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.black,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

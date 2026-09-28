@@ -19,17 +19,10 @@ class ScheduleTab extends ConsumerStatefulWidget {
 }
 
 class _ScheduleTabState extends ConsumerState<ScheduleTab> {
-  late String _selectedDate;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedDate = todayKey;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final fixturesAsync = ref.watch(fixturesProvider(_selectedDate));
+    final selectedDate = ref.watch(selectedScheduleDateProvider);
+    final fixturesAsync = ref.watch(fixturesProvider(selectedDate));
     final query = ref.watch(matchSearchQueryProvider).toLowerCase().trim();
     final selectedLeague = ref.watch(selectedLeagueFilterProvider);
 
@@ -37,8 +30,10 @@ class _ScheduleTabState extends ConsumerState<ScheduleTab> {
       children: [
         // Date strip
         DateStrip(
-          initialDate: _selectedDate,
-          onDateSelected: (d) => setState(() => _selectedDate = d),
+          initialDate: selectedDate,
+          onDateSelected: (d) {
+            ref.read(selectedScheduleDateProvider.notifier).state = d;
+          },
         ),
 
         // Fixtures list
@@ -46,13 +41,13 @@ class _ScheduleTabState extends ConsumerState<ScheduleTab> {
           child: RefreshIndicator(
             color: AppColors.brandBlue,
             onRefresh: () async =>
-                ref.invalidate(fixturesProvider(_selectedDate)),
+                ref.invalidate(fixturesProvider(selectedDate)),
             child: fixturesAsync.when(
               loading: () => const ShimmerList(),
               error: (e, _) => _centered(
                 icon: Icons.wifi_off_rounded,
                 message: ErrorExtractor.extract(e),
-                onRetry: () => ref.invalidate(fixturesProvider(_selectedDate)),
+                onRetry: () => ref.invalidate(fixturesProvider(selectedDate)),
               ),
               data: (allMatches) {
                 var matches = allMatches;

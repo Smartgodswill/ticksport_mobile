@@ -1,3 +1,4 @@
+import '../../../../core/network/dio_client.dart';
 import '../providers/sound_settings_provider.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'dart:async';
@@ -503,59 +504,8 @@ class _FootballTriviaOverlay extends ConsumerStatefulWidget {
 }
 
 class _FootballTriviaOverlayState extends ConsumerState<_FootballTriviaOverlay> {
-  static const List<_TriviaQuestion> _allQuestions = [
-    _TriviaQuestion(
-      category: 'WORLD CUP',
-      question: 'Who won the Golden Boot at the 2022 FIFA World Cup in Qatar?',
-      options: ['Lionel Messi', 'Kylian Mbappé', 'Olivier Giroud', 'Julián Álvarez'],
-      correctIndex: 1,
-      explanation: 'Kylian Mbappé scored 8 goals including an iconic hat-trick in the final.',
-    ),
-    _TriviaQuestion(
-      category: 'CHAMPIONS LEAGUE',
-      question: 'Which club has won the most UEFA Champions League titles in history?',
-      options: ['AC Milan', 'Liverpool', 'Real Madrid', 'Bayern Munich'],
-      correctIndex: 2,
-      explanation: 'Real Madrid has won an incredible 15 UEFA Champions League trophies.',
-    ),
-    _TriviaQuestion(
-      category: 'PREMIER LEAGUE',
-      question: 'Who holds the record for the most goals in a single 38-game Premier League season?',
-      options: ['Mohamed Salah', 'Erling Haaland', 'Alan Shearer', 'Thierry Henry'],
-      correctIndex: 1,
-      explanation: 'Erling Haaland scored 36 goals in the 2022-23 Premier League season.',
-    ),
-    _TriviaQuestion(
-      category: "BALLON D'OR",
-      question: "Who won the Men's Ballon d'Or award in 2024?",
-      options: ['Vinícius Jr.', 'Rodri', 'Jude Bellingham', 'Dani Carvajal'],
-      correctIndex: 1,
-      explanation: 'Rodri won after leading Manchester City and Spain to European triumph.',
-    ),
-    _TriviaQuestion(
-      category: 'FOOTBALL LEGENDS',
-      question: 'Which player is famously nicknamed "El Fenómeno"?',
-      options: ['Ronaldinho', 'Cristiano Ronaldo', 'Ronaldo Nazário', 'Romário'],
-      correctIndex: 2,
-      explanation: 'Brazilian icon Ronaldo Luís Nazário de Lima is known as El Fenómeno.',
-    ),
-    _TriviaQuestion(
-      category: 'WORLD CUP',
-      question: 'Which African nation became the first to reach the World Cup semi-finals in 2022?',
-      options: ['Senegal', 'Nigeria', 'Morocco', 'Ghana'],
-      correctIndex: 2,
-      explanation: 'Morocco made history in Qatar 2022 by reaching the semi-finals.',
-    ),
-    _TriviaQuestion(
-      category: 'FOOTBALL LEGENDS',
-      question: "Who is the all-time leading goalscorer in international men's football?",
-      options: ['Lionel Messi', 'Ali Daei', 'Pelé', 'Cristiano Ronaldo'],
-      correctIndex: 3,
-      explanation: 'Cristiano Ronaldo holds the world record with over 130 international goals for Portugal.',
-    ),
-  ];
-
-  late List<_TriviaQuestion> _selectedQuiz;
+  List<_TriviaQuestion> _selectedQuiz = [];
+  bool _isLoadingQuestions = false;
   int _currentIndex = 0;
   int? _selectedAnswerIndex;
   bool _isAnswerRevealed = false;
@@ -579,11 +529,78 @@ class _FootballTriviaOverlayState extends ConsumerState<_FootballTriviaOverlay> 
                 explanation: q.explanation,
               ))
           .toList();
+      _startTimer();
     } else {
-      final shuffled = List<_TriviaQuestion>.from(_allQuestions)..shuffle();
-      _selectedQuiz = shuffled.take(5).toList();
+      _fetchQuestionsFromWeb();
     }
-    _startTimer();
+  }
+
+  Future<void> _fetchQuestionsFromWeb() async {
+    setState(() => _isLoadingQuestions = true);
+    try {
+      final dio = ref.read(dioClientProvider);
+      final res = await dio.get(
+        'https://the-trivia-api.com/v2/questions?categories=sport_and_leisure&limit=5',
+      );
+      if (res.data is List && (res.data as List).isNotEmpty) {
+        final list = (res.data as List).map((item) {
+          final qText = (item['question'] is Map ? item['question']['text'] : item['question'])?.toString() ?? '';
+          final correct = item['correctAnswer']?.toString() ?? '';
+          final incorrect = (item['incorrectAnswers'] as List<dynamic>? ?? []).map((e) => e.toString()).toList();
+          final allOpts = [correct, ...incorrect]..shuffle();
+          return _TriviaQuestion(
+            category: 'SPORTS TRIVIA',
+            question: qText,
+            options: allOpts,
+            correctIndex: allOpts.indexOf(correct),
+            explanation: 'The correct answer is $correct.',
+          );
+        }).toList();
+
+        if (mounted) {
+          setState(() {
+            _selectedQuiz = list;
+            _isLoadingQuestions = false;
+          });
+          _startTimer();
+          return;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final dio = ref.read(dioClientProvider);
+      final res = await dio.get('https://opentdb.com/api.php?amount=5&category=21&type=multiple');
+      final results = res.data?['results'] as List<dynamic>?;
+      if (results != null && results.isNotEmpty) {
+        final list = results.map((item) {
+          final qText = item['question']?.toString() ?? '';
+          final correct = item['correct_answer']?.toString() ?? '';
+          final incorrect = (item['incorrect_answers'] as List<dynamic>? ?? []).map((e) => e.toString()).toList();
+          final allOpts = [correct, ...incorrect]..shuffle();
+          return _TriviaQuestion(
+            category: 'SPORTS & FOOTBALL',
+            question: qText.replaceAll('&quot;', '"').replaceAll('&#039;', "'").replaceAll('&amp;', '&'),
+            options: allOpts.map((o) => o.replaceAll('&quot;', '"').replaceAll('&#039;', "'").replaceAll('&amp;', '&')).toList(),
+            correctIndex: allOpts.indexOf(correct),
+            explanation: 'The correct answer is $correct.',
+          );
+        }).toList();
+
+        if (mounted) {
+          setState(() {
+            _selectedQuiz = list;
+            _isLoadingQuestions = false;
+          });
+          _startTimer();
+          return;
+        }
+      }
+    } catch (_) {}
+
+    if (mounted) {
+      setState(() => _isLoadingQuestions = false);
+    }
   }
 
   @override
@@ -700,6 +717,25 @@ class _FootballTriviaOverlayState extends ConsumerState<_FootballTriviaOverlay> 
 
   @override
   Widget build(BuildContext context) {
+    if (_selectedQuiz.isEmpty || _isLoadingQuestions) {
+      return Scaffold(
+        backgroundColor: Colors.black.withValues(alpha: 0.95),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              CircularProgressIndicator(color: Color(0xFFDFFF00)),
+              SizedBox(height: 16),
+              Text(
+                'Fetching live questions from the web...',
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final q = _selectedQuiz[_currentIndex];
 
     return Scaffold(

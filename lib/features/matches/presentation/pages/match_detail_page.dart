@@ -1,13 +1,12 @@
+import 'package:url_launcher/url_launcher.dart';
+import 'dart:math' as math;
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:ticksport/config/routes/route_names.dart';
-import '../../../../core/providers/user_status_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -27,12 +26,6 @@ class MatchDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statusAsync = ref.watch(userStatusProvider);
-    // Gate: Users without at least 20 coins cannot see detail - show lock UI
-    final status = statusAsync.valueOrNull;
-    if (status != null && status.coinBalance < 20) {
-      return _LockedDetailPage(currentBalance: status.coinBalance);
-    }
     // Listen for 403 and alert about coin requirement
     ref.listen(matchDetailProvider(matchId), (prev, next) {
       next.whenOrNull(
@@ -113,74 +106,7 @@ class MatchDetailPage extends ConsumerWidget {
   }
 }
 
-// ── Lock page for BASIC plan ──────────────────────────────────────────────────
 
-class _LockedDetailPage extends StatelessWidget {
-  final int currentBalance;
-  const _LockedDetailPage({required this.currentBalance});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Match Detail')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: AppColors.brandBlueSurface,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.brandBlue.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.lock_rounded,
-                  color: AppColors.brandBlue,
-                  size: 32,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Match Details Locked',
-                style: AppTextStyles.headlineSmall.copyWith(
-                  color: isDark
-                      ? AppColors.darkTextPrimary
-                      : AppColors.lightTextPrimary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'You need credits to see match stats, commentary & odds. Unlocking requires a minimum balance of 20 coins (Your balance: $currentBalance).',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 28),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => context.push(RouteNames.packages),
-                  child: const Text('Top Up Credits'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ── Full detail view (STANDARD+) ─────────────────────────────────────────────
 
@@ -207,10 +133,8 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
       ref.invalidate(matchDetailProvider(widget.match.id));
     });
 
-    // Auto-update details periodically if the match is live
-    if (widget.match.status == MatchStatus.live) {
-      _startRefreshTimer();
-    }
+    // Auto-update details periodically every 15 seconds
+    _startRefreshTimer();
   }
 
   void _startRefreshTimer() {
@@ -289,7 +213,7 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'This match has ended. Odds, predictions, and active live streams are no longer available. You can still view the finalized stats and lineups below.',
+                  'This match has ended. Pre-match analysis and active live streams are no longer available. You can still view the finalized stats, player ratings, and lineups below.',
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                   ),
@@ -533,40 +457,16 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
             ),
             const SizedBox(height: 12),
 
-            // ── Odds ─────────────────────────────────────────────────────────
-            if (isEnrichedLoading && match.odds == null) ...[
-              _ShimmerSection(isDark: isDark, height: 72),
-              const SizedBox(height: 12),
-            ] else if (match.odds == null || match.odds!.isEmpty) ...[
-              _SectionCard(
-                isDark: isDark,
-                label: 'Predictions',
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded, color: textSecondary, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Predictions are not available for this match.',
-                          style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ] else ...[
+            // ── Odds / Predictions ───────────────────────────────────────────
+            if (match.odds != null && match.odds!.isNotEmpty) ...[
               (() {
                 final isUpcoming = match.status == MatchStatus.upcoming;
                 final isLiveGame = match.status == MatchStatus.live;
                 final displayLabel = isUpcoming
                     ? 'Match Predictions (Tap to pick outcome)'
                     : (isLiveGame 
-                        ? 'Odds (Locked — Match is live)' 
-                        : 'Odds (Locked — Match has ended)');
+                        ? 'Predictions (Closed — Match in progress)' 
+                        : 'Predictions (Closed — Match concluded)');
 
                 return _SectionCard(
                   isDark: isDark,
@@ -615,11 +515,12 @@ class _MatchDetailViewState extends ConsumerState<_MatchDetailView> {
             if (isEnrichedLoading && match.broadcast == null && match.tvChannel == null) ...[
               _ShimmerSection(isDark: isDark, height: 56),
               const SizedBox(height: 12),
-            ] else if (match.broadcast != null || match.tvChannel != null) ...[
+            ] else ...[
               _SectionCard(
                 isDark: isDark,
-                label: 'Where to Watch',
+                label: 'Where to Watch & Streams',
                 child: _BroadcastSection(
+                  match: match,
                   tvChannel: match.tvChannel,
                   broadcast: match.broadcast,
                   textPrimary: textPrimary,
@@ -808,12 +709,14 @@ class _OddsRow extends StatelessWidget {
 // ── Broadcast section ─────────────────────────────────────────────────────────
 
 class _BroadcastSection extends StatelessWidget {
+  final MatchEntity match;
   final String? tvChannel;
   final Map<String, dynamic>? broadcast;
   final Color textPrimary;
   final Color textSecondary;
 
   const _BroadcastSection({
+    required this.match,
     this.tvChannel,
     this.broadcast,
     required this.textPrimary,
@@ -823,7 +726,7 @@ class _BroadcastSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final channels = <String>[];
-    if (tvChannel != null) channels.add(tvChannel!);
+    if (tvChannel != null && tvChannel!.isNotEmpty) channels.add(tvChannel!);
     if (broadcast != null) {
       for (final v in broadcast!.values) {
         if (v is String && !channels.contains(v)) channels.add(v);
@@ -835,36 +738,71 @@ class _BroadcastSection extends StatelessWidget {
       }
     }
 
-    if (channels.isEmpty) {
-      return Text(
-        'No broadcast info available',
-        style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
-      );
-    }
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: channels
-          .map(
-            (channel) => Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.brandBlueSurface,
-                borderRadius: AppRadius.mdAll,
-              ),
-              child: Text(
-                channel,
-                style: AppTextStyles.bodySmall.copyWith(color: textPrimary),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (channels.isNotEmpty) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: channels
+                .map(
+                  (channel) => Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.brandBlueSurface,
+                      borderRadius: AppRadius.mdAll,
+                    ),
+                    child: Text(
+                      channel,
+                      style: AppTextStyles.bodySmall.copyWith(color: textPrimary),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+        ],
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () async {
+              final query = Uri.encodeComponent('${match.homeTeamName} vs ${match.awayTeamName} live stream watch online');
+              final url = Uri.parse('https://www.google.com/search?q=$query');
+              try {
+                await launchUrl(url, mode: LaunchMode.externalApplication);
+              } catch (_) {}
+            },
+            icon: const Icon(Icons.travel_explore_rounded, color: Colors.blueAccent, size: 18),
+            label: const Text(
+              'Search Web for Live Streams 🌐',
+              style: TextStyle(
+                color: Colors.blueAccent,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
               ),
             ),
-          )
-          .toList(),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              side: BorderSide(
+                color: Colors.blueAccent.withValues(alpha: 0.6),
+                width: 1.2,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _LiveStatsLineupsSection extends StatelessWidget {
+
+// ── Live Match Stats, Lineups & Events Tabs ───────────────────────────────────
+
+class _LiveStatsLineupsSection extends StatefulWidget {
   final MatchEntity match;
   final bool isDark;
   final Color textPrimary;
@@ -879,38 +817,24 @@ class _LiveStatsLineupsSection extends StatelessWidget {
     required this.borderColor,
   });
 
+  @override
+  State<_LiveStatsLineupsSection> createState() => _LiveStatsLineupsSectionState();
+}
+
+class _LiveStatsLineupsSectionState extends State<_LiveStatsLineupsSection> {
+  int _selectedMainTabIndex = 1; // 0: TIMELINE, 1: LINEUPS, 2: STATS
+  int _selectedLineupSubTabIndex = 0; // 0: Performance, 1: Age, 2: Club
+  int _selectedTeamIndex = 0; // 0: Home, 1: Away
+
   List<_MatchStatRow> _buildStats() {
-    final rawStats = match.stats;
+    final rawStats = widget.match.stats;
     if (rawStats == null) return [];
 
-    if (rawStats['response'] is List) {
-      final response = rawStats['response'] as List;
-      if (response.length >= 2) {
-        // API-Football style: response has stats for home and away separately.
-        final firstTeamMap = response[0] as Map<String, dynamic>;
-        final secondTeamMap = response[1] as Map<String, dynamic>;
-
-        final firstTeamName = firstTeamMap['team']?['name']?.toString().toLowerCase() ?? '';
-        final secondTeamName = secondTeamMap['team']?['name']?.toString().toLowerCase() ?? '';
-        final homeName = match.homeTeamName.toLowerCase();
-
-        List<dynamic> homeStatsList;
-        List<dynamic> awayStatsList;
-
-        if (firstTeamName.contains(homeName) ||
-            homeName.contains(firstTeamName) ||
-            firstTeamName == homeName) {
-          homeStatsList = firstTeamMap['statistics'] as List? ?? [];
-          awayStatsList = secondTeamMap['statistics'] as List? ?? [];
-        } else if (secondTeamName.contains(homeName) ||
-            homeName.contains(secondTeamName) ||
-            secondTeamName == homeName) {
-          homeStatsList = secondTeamMap['statistics'] as List? ?? [];
-          awayStatsList = firstTeamMap['statistics'] as List? ?? [];
-        } else {
-          homeStatsList = firstTeamMap['statistics'] as List? ?? [];
-          awayStatsList = secondTeamMap['statistics'] as List? ?? [];
-        }
+    if (rawStats.containsKey('response')) {
+      final response = rawStats['response'];
+      if (response is List && response.length >= 2) {
+        final homeStatsList = (response[0] as Map<String, dynamic>)['statistics'] as List? ?? [];
+        final awayStatsList = (response[1] as Map<String, dynamic>)['statistics'] as List? ?? [];
 
         final homeStatsMap = {
           for (var s in homeStatsList)
@@ -935,36 +859,32 @@ class _LiveStatsLineupsSection extends StatelessWidget {
             awayValue: awayValue.toString(),
           );
         }).toList();
-      } else if (response.isNotEmpty && response[0] is Map) {
+      } else if (response is List && response.isNotEmpty && response[0] is Map) {
         final statistics = (response[0] as Map<String, dynamic>)['statistics'];
         if (statistics is List) {
           return statistics
               .map((stat) {
                 if (stat is Map<String, dynamic>) {
                   final type = stat['type']?.toString() ?? 'Stat';
-                  
                   dynamic homeValue;
                   dynamic awayValue;
-                  
+
                   if (stat.containsKey('home')) {
                     homeValue = stat['home'];
                   } else if (stat['value'] is Map) {
                     homeValue = stat['value']['home'];
                   }
-                  
+
                   if (stat.containsKey('away')) {
                     awayValue = stat['away'];
                   } else if (stat['value'] is Map) {
                     awayValue = stat['value']['away'];
                   }
-                  
-                  homeValue ??= '';
-                  awayValue ??= '';
-                  
+
                   return _MatchStatRow(
                     label: type,
-                    homeValue: homeValue.toString(),
-                    awayValue: awayValue.toString(),
+                    homeValue: (homeValue ?? '').toString(),
+                    awayValue: (awayValue ?? '').toString(),
                   );
                 }
                 return null;
@@ -978,8 +898,118 @@ class _LiveStatsLineupsSection extends StatelessWidget {
     return [];
   }
 
+  List<_LineupPlayer> _ensureGrids(List<_LineupPlayer> starters, String formation) {
+    if (starters.isEmpty) return starters;
+    final needsGrid = starters.any((p) => p.grid == null || p.grid!.isEmpty);
+    if (!needsGrid) return starters;
+
+    int gkIdx = starters.indexWhere((p) {
+      final pos = (p.pos ?? '').toUpperCase();
+      return pos == 'G' || pos == 'GK';
+    });
+    if (gkIdx == -1) gkIdx = 0;
+
+    final gk = starters[gkIdx];
+    final outfield = starters.where((p) => p != gk).toList();
+
+    int getPosCat(_LineupPlayer p) {
+      final pos = (p.pos ?? '').toUpperCase();
+      if (pos.startsWith('G')) return 0;
+      if (pos.contains('D') || pos.contains('B')) return 1;
+      if (pos.contains('M')) return 2;
+      if (pos.contains('F') || pos.contains('W') || pos.contains('S')) return 3;
+      return 2;
+    }
+
+    outfield.sort((a, b) => getPosCat(a).compareTo(getPosCat(b)));
+
+    List<int> lines = [];
+    if (formation.contains('-')) {
+      lines = formation
+          .split('-')
+          .map((s) => int.tryParse(s.trim()) ?? 0)
+          .where((n) => n > 0)
+          .toList();
+    }
+    final total = lines.fold<int>(0, (a, b) => a + b);
+    if (total != outfield.length) {
+      lines = outfield.length == 10 ? [4, 4, 2] : [4, 3, 3];
+    }
+
+    final result = <_LineupPlayer>[
+      _LineupPlayer(
+        name: gk.name,
+        id: gk.id,
+        number: gk.number,
+        grid: '1:1',
+        pos: gk.pos,
+        photo: gk.photo,
+        rating: gk.rating,
+        age: gk.age,
+        clubLogo: gk.clubLogo,
+        subbedOut: gk.subbedOut,
+        subbedIn: gk.subbedIn,
+        yellowCard: gk.yellowCard,
+        redCard: gk.redCard,
+        goals: gk.goals,
+        assists: gk.assists,
+      )
+    ];
+
+    int pIdx = 0;
+    for (int r = 0; r < lines.length; r++) {
+      final count = lines[r];
+      final row = r + 2;
+      for (int col = 1; col <= count && pIdx < outfield.length; col++) {
+        final p = outfield[pIdx];
+        result.add(_LineupPlayer(
+          name: p.name,
+          id: p.id,
+          number: p.number,
+          grid: '$row:$col',
+          pos: p.pos,
+          photo: p.photo,
+          rating: p.rating,
+          age: p.age,
+          clubLogo: p.clubLogo,
+          subbedOut: p.subbedOut,
+          subbedIn: p.subbedIn,
+          yellowCard: p.yellowCard,
+          redCard: p.redCard,
+          goals: p.goals,
+          assists: p.assists,
+        ));
+        pIdx++;
+      }
+    }
+
+    while (pIdx < outfield.length) {
+      final p = outfield[pIdx];
+      result.add(_LineupPlayer(
+        name: p.name,
+        id: p.id,
+        number: p.number,
+        grid: '${lines.length + 2}:${pIdx + 1}',
+        pos: p.pos,
+        photo: p.photo,
+        rating: p.rating,
+        age: p.age,
+        clubLogo: p.clubLogo,
+        subbedOut: p.subbedOut,
+        subbedIn: p.subbedIn,
+        yellowCard: p.yellowCard,
+        redCard: p.redCard,
+        goals: p.goals,
+        assists: p.assists,
+      ));
+      pIdx++;
+    }
+
+    return result;
+  }
+
   List<_LineupTeam> _buildLineups() {
-    final rawLineups = match.lineups;
+    final rawLineups = widget.match.lineups;
     if (rawLineups == null) return [];
 
     final teams = <_LineupTeam>[];
@@ -991,10 +1021,10 @@ class _LiveStatsLineupsSection extends StatelessWidget {
             teamInfo?['name']?.toString() ??
             entry['team_name']?.toString() ??
             'Team';
-        final formation = entry['formation']?.toString() ?? 'Unknown';
-        final coachName = (entry['coach'] is Map<String, dynamic>)
-            ? entry['coach']!['name']?.toString()
-            : entry['coach']?.toString();
+        final logo = teamInfo?['logo']?.toString() ?? '';
+        final formation = entry['formation']?.toString() ?? '4-3-3';
+        final coachData = entry['coach'];
+        final coachName = coachData is Map ? coachData['name']?.toString() : coachData?.toString();
 
         final starters = <_LineupPlayer>[];
         if (entry['startXI'] is List) {
@@ -1009,24 +1039,93 @@ class _LiveStatsLineupsSection extends StatelessWidget {
                 final number = pInfo?['number'] != null ? int.tryParse(pInfo!['number'].toString()) : null;
                 final grid = pInfo?['grid']?.toString() ?? player['grid']?.toString();
                 final pos = pInfo?['pos']?.toString() ?? player['pos']?.toString();
+                final photo = pInfo?['photo']?.toString() ?? player['photo']?.toString();
+                final rating = pInfo?['rating']?.toString() ?? player['rating']?.toString();
+                final age = pInfo?['age'] != null ? int.tryParse(pInfo!['age'].toString()) : null;
+                final clubLogo = pInfo?['clubLogo']?.toString() ?? player['clubLogo']?.toString() ?? logo;
+                final subbedOut = pInfo?['subbedOut'] == true || player['subbedOut'] == true;
+                final subbedIn = pInfo?['subbedIn'] == true || player['subbedIn'] == true;
+                final yellowCard = pInfo?['yellowCard'] == true || player['yellowCard'] == true;
+                final redCard = pInfo?['redCard'] == true || player['redCard'] == true;
+                final goals = int.tryParse(pInfo?['goals']?.toString() ?? player['goals']?.toString() ?? '0') ?? 0;
+                final assists = int.tryParse(pInfo?['assists']?.toString() ?? player['assists']?.toString() ?? '0') ?? 0;
+
                 starters.add(_LineupPlayer(
                   name: playerName,
                   id: id,
                   number: number,
                   grid: grid,
                   pos: pos,
+                  photo: photo,
+                  rating: rating,
+                  age: age,
+                  clubLogo: clubLogo,
+                  subbedOut: subbedOut,
+                  subbedIn: subbedIn,
+                  yellowCard: yellowCard,
+                  redCard: redCard,
+                  goals: goals,
+                  assists: assists,
                 ));
               }
             }
           }
         }
 
+        final substitutes = <_LineupPlayer>[];
+        if (entry['substitutes'] is List) {
+          for (final player in entry['substitutes'] as List) {
+            if (player is Map<String, dynamic>) {
+              final pInfo = player['player'] as Map<String, dynamic>?;
+              final playerName =
+                  pInfo?['name']?.toString() ??
+                  player['name']?.toString();
+              if (playerName != null) {
+                final id = pInfo?['id'] != null ? int.tryParse(pInfo!['id'].toString()) : null;
+                final number = pInfo?['number'] != null ? int.tryParse(pInfo!['number'].toString()) : null;
+                final pos = pInfo?['pos']?.toString() ?? player['pos']?.toString() ?? 'SUB';
+                final photo = pInfo?['photo']?.toString() ?? player['photo']?.toString();
+                final rating = pInfo?['rating']?.toString() ?? player['rating']?.toString();
+                final age = pInfo?['age'] != null ? int.tryParse(pInfo!['age'].toString()) : null;
+                final clubLogo = pInfo?['clubLogo']?.toString() ?? player['clubLogo']?.toString() ?? logo;
+                final subbedOut = pInfo?['subbedOut'] == true || player['subbedOut'] == true;
+                final subbedIn = pInfo?['subbedIn'] == true || player['subbedIn'] == true;
+                final yellowCard = pInfo?['yellowCard'] == true || player['yellowCard'] == true;
+                final redCard = pInfo?['redCard'] == true || player['redCard'] == true;
+                final goals = int.tryParse(pInfo?['goals']?.toString() ?? player['goals']?.toString() ?? '0') ?? 0;
+                final assists = int.tryParse(pInfo?['assists']?.toString() ?? player['assists']?.toString() ?? '0') ?? 0;
+
+                substitutes.add(_LineupPlayer(
+                  name: playerName,
+                  id: id,
+                  number: number,
+                  pos: pos,
+                  photo: photo,
+                  rating: rating,
+                  age: age,
+                  clubLogo: clubLogo,
+                  subbedOut: subbedOut,
+                  subbedIn: subbedIn,
+                  yellowCard: yellowCard,
+                  redCard: redCard,
+                  goals: goals,
+                  assists: assists,
+                ));
+              }
+            }
+          }
+        }
+
+        final assignedStarters = _ensureGrids(starters, formation);
+
         teams.add(
           _LineupTeam(
             name: name,
             formation: formation,
             coach: coachName,
-            starters: starters,
+            logo: logo,
+            starters: assignedStarters,
+            substitutes: substitutes,
           ),
         );
       }
@@ -1136,88 +1235,293 @@ class _LiveStatsLineupsSection extends StatelessWidget {
     );
   }
 
+  Widget _buildMainTabBar() {
+    final tabs = ['TIMELINE', 'LINEUPS', 'STATS'];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: widget.isDark ? const Color(0xFF161922) : const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: widget.borderColor.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: List.generate(tabs.length, (index) {
+          final isSelected = _selectedMainTabIndex == index;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedMainTabIndex = index),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  border: isSelected
+                      ? Border(
+                          bottom: BorderSide(
+                            color: widget.isDark ? Colors.white : AppColors.brandBlue,
+                            width: 3.0,
+                          ),
+                        )
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  tabs[index],
+                  style: TextStyle(
+                    color: isSelected
+                        ? (widget.isDark ? Colors.white : AppColors.brandBlue)
+                        : widget.textSecondary,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                    fontSize: 13,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildLineupSubTabBar() {
+    final subTabs = ['Performance', 'Age', 'Club'];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: List.generate(subTabs.length, (index) {
+          final isSelected = _selectedLineupSubTabIndex == index;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedLineupSubTabIndex = index),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: isSelected
+                      ? const Border(
+                          bottom: BorderSide(
+                            color: Color(0xFF4C82F7),
+                            width: 2.5,
+                          ),
+                        )
+                      : null,
+                ),
+                child: Text(
+                  subTabs[index],
+                  style: TextStyle(
+                    color: isSelected ? const Color(0xFF4C82F7) : widget.textSecondary,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildTeamSelector(List<_LineupTeam> teams) {
+    if (teams.length < 2) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          for (int i = 0; i < teams.length; i++)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(right: i == 0 ? 6 : 0, left: i == 1 ? 6 : 0),
+                child: InkWell(
+                  onTap: () => setState(() => _selectedTeamIndex = i),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: _selectedTeamIndex == i
+                          ? (widget.isDark ? const Color(0xFF1E2838) : const Color(0xFFE2E8F0))
+                          : (widget.isDark ? const Color(0xFF131720) : const Color(0xFFF8FAFC)),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _selectedTeamIndex == i
+                            ? const Color(0xFF4C82F7)
+                            : widget.borderColor.withValues(alpha: 0.3),
+                        width: _selectedTeamIndex == i ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (teams[i].logo.isNotEmpty) ...[
+                          ClipOval(
+                            child: CachedNetworkImage(
+                              imageUrl: teams[i].logo,
+                              width: 18,
+                              height: 18,
+                              fit: BoxFit.cover,
+                              errorWidget: (context, url, error) => const Icon(Icons.shield, size: 14),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            teams[i].name,
+                            style: TextStyle(
+                              color: _selectedTeamIndex == i ? widget.textPrimary : widget.textSecondary,
+                              fontWeight: _selectedTeamIndex == i ? FontWeight.bold : FontWeight.normal,
+                              fontSize: 13,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final stats = _buildStats();
     final lineups = _buildLineups();
+    final events = widget.match.events ?? [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (match.status != MatchStatus.upcoming) ...[
-          if (match.events != null && match.events!.isNotEmpty)
+        // 1. Top Main Tab Bar: [ TIMELINE ] | [ LINEUPS ] | [ STATS ]
+        _buildMainTabBar(),
+
+        // 2. TIMELINE TAB CONTENT
+        if (_selectedMainTabIndex == 0) ...[
+          if (events.isNotEmpty)
             _SectionCard(
-              isDark: isDark,
+              isDark: widget.isDark,
               label: 'Match Events',
               child: Column(
-                children: match.events!
+                children: events
                     .map((e) => _buildEventTile(
                           Map<String, dynamic>.from(e as Map),
-                          textPrimary,
-                          textSecondary,
+                          widget.textPrimary,
+                          widget.textSecondary,
                         ))
                     .toList(),
               ),
             )
           else
             _SectionCard(
-              isDark: isDark,
+              isDark: widget.isDark,
               label: 'Match Events',
               child: Text(
-                'Live match events for this match not available.',
-                style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
+                'Live match events for this match are not available yet.',
+                style: AppTextStyles.bodyMedium.copyWith(color: widget.textSecondary),
               ),
             ),
-          const SizedBox(height: 12),
         ],
-        if (stats.isNotEmpty)
-          _SectionCard(
-            isDark: isDark,
-            label: 'Match Stats',
-            child: Column(
-              children: stats
-                  .take(8)
-                  .map(
-                    (stat) => _MatchStatTile(
-                      stat: stat,
-                      textPrimary: textPrimary,
-                      textSecondary: textSecondary,
-                      borderColor: borderColor,
-                    ),
-                  )
-                  .toList(),
+
+        // 3. LINEUPS TAB CONTENT
+        if (_selectedMainTabIndex == 1) ...[
+          if (lineups.isNotEmpty && lineups.any((t) => t.starters.isNotEmpty)) ...[
+            // Sub-tabs: Performance | Age | Club
+            _buildLineupSubTabBar(),
+
+            // Team switcher if both teams available
+            _buildTeamSelector(lineups),
+
+            // Active team pitch card
+            _LineupCard(
+              team: lineups[_selectedTeamIndex.clamp(0, lineups.length - 1)],
+              subTab: ['Performance', 'Age', 'Club'][_selectedLineupSubTabIndex.clamp(0, 2)],
+              textPrimary: widget.textPrimary,
+              textSecondary: widget.textSecondary,
+              borderColor: widget.borderColor,
             ),
-          ),
-        if (stats.isNotEmpty && lineups.isNotEmpty) const SizedBox(height: 12),
-        if (lineups.isNotEmpty)
-          _SectionCard(
-            isDark: isDark,
-            label: 'Lineups',
-            child: Column(
-              children: lineups
-                  .map(
-                    (team) => Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: _LineupCard(
-                        team: team,
-                        textPrimary: textPrimary,
-                        textSecondary: textSecondary,
-                        borderColor: borderColor,
+          ] else
+            _SectionCard(
+              isDark: widget.isDark,
+              label: 'Lineups',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E2838),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFF4C82F7).withValues(alpha: 0.3)),
                       ),
+                      child: const Icon(Icons.sports_soccer, color: Color(0xFF4C82F7), size: 32),
                     ),
-                  )
-                  .toList(),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Lineups Not Announced Yet',
+                      style: AppTextStyles.titleMedium.copyWith(color: widget.textPrimary, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Official starting lineups are typically confirmed 60 minutes before kickoff. Check back closer to match time.',
+                      style: AppTextStyles.bodyMedium.copyWith(color: widget.textSecondary),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        if (stats.isEmpty && lineups.isEmpty)
-          _SectionCard(
-            isDark: isDark,
-            label: 'Live Match Data',
-            child: Text(
-              'Real-time stats and lineups are not available for this match yet.',
-              style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
+        ],
+
+        // 4. STATS TAB CONTENT
+        if (_selectedMainTabIndex == 2) ...[
+          if (stats.isNotEmpty && stats.any((s) => s.homeValue != '0' && s.homeValue != '0%' && s.awayValue != '0' && s.awayValue != '0%'))
+            _SectionCard(
+              isDark: widget.isDark,
+              label: 'Match Stats',
+              child: Column(
+                children: stats
+                    .map(
+                      (stat) => _MatchStatTile(
+                        stat: stat,
+                        textPrimary: widget.textPrimary,
+                        textSecondary: widget.textSecondary,
+                        borderColor: widget.borderColor,
+                      ),
+                    )
+                    .toList(),
+              ),
+            )
+          else
+            _SectionCard(
+              isDark: widget.isDark,
+              label: 'Match Stats',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                child: Column(
+                  children: [
+                    Icon(Icons.query_stats_rounded, size: 48, color: widget.textSecondary.withValues(alpha: 0.5)),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No stats available yet',
+                      style: AppTextStyles.titleMedium.copyWith(color: widget.textPrimary, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Match statistics will be available once the match begins.',
+                      style: AppTextStyles.bodyMedium.copyWith(color: widget.textSecondary),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
+        ],
       ],
     );
   }
@@ -1288,7 +1592,7 @@ class _MatchStatTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.brandBlue,
                     borderRadius: BorderRadius.horizontal(
-                      left: Radius.circular(4),
+                      left: const Radius.circular(4),
                       right: Radius.circular(homeFraction == 1 ? 4 : 0),
                     ),
                   ),
@@ -1321,6 +1625,16 @@ class _LineupPlayer {
   final int? number;
   final String? grid;
   final String? pos;
+  final String? photo;
+  final String? rating;
+  final int? age;
+  final String? clubLogo;
+  final bool subbedOut;
+  final bool subbedIn;
+  final bool yellowCard;
+  final bool redCard;
+  final int goals;
+  final int assists;
 
   _LineupPlayer({
     required this.name,
@@ -1328,6 +1642,16 @@ class _LineupPlayer {
     this.number,
     this.grid,
     this.pos,
+    this.photo,
+    this.rating,
+    this.age,
+    this.clubLogo,
+    this.subbedOut = false,
+    this.subbedIn = false,
+    this.yellowCard = false,
+    this.redCard = false,
+    this.goals = 0,
+    this.assists = 0,
   });
 }
 
@@ -1335,24 +1659,30 @@ class _LineupTeam {
   final String name;
   final String formation;
   final String? coach;
+  final String logo;
   final List<_LineupPlayer> starters;
+  final List<_LineupPlayer> substitutes;
 
   _LineupTeam({
     required this.name,
     required this.formation,
     this.coach,
+    this.logo = '',
     required this.starters,
+    this.substitutes = const [],
   });
 }
 
 class _LineupCard extends StatelessWidget {
   final _LineupTeam team;
+  final String subTab; // 'Performance' | 'Age' | 'Club'
   final Color textPrimary;
   final Color textSecondary;
   final Color borderColor;
 
   const _LineupCard({
     required this.team,
+    required this.subTab,
     required this.textPrimary,
     required this.textSecondary,
     required this.borderColor,
@@ -1361,18 +1691,14 @@ class _LineupCard extends StatelessWidget {
   int? _getRow(String? grid) {
     if (grid == null) return null;
     final parts = grid.split(':');
-    if (parts.isNotEmpty) {
-      return int.tryParse(parts[0]);
-    }
+    if (parts.isNotEmpty) return int.tryParse(parts[0]);
     return null;
   }
 
   int? _getCol(String? grid) {
     if (grid == null) return null;
     final parts = grid.split(':');
-    if (parts.length > 1) {
-      return int.tryParse(parts[1]);
-    }
+    if (parts.length > 1) return int.tryParse(parts[1]);
     return null;
   }
 
@@ -1381,48 +1707,231 @@ class _LineupCard extends StatelessWidget {
     if (parts.length <= 1) return name;
     final first = parts.first;
     final last = parts.last;
-    if (first.isNotEmpty) {
-      return '${first[0]}. $last';
-    }
+    if (first.isNotEmpty) return '${first[0]}. $last';
     return last;
   }
 
-  Widget _avatarPlaceholder(int? number, {double size = 28}) {
+  Widget _avatarPlaceholder(int? number, {double size = 36}) {
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppColors.brandBlue.withValues(alpha: 0.2),
+        color: const Color(0xFF2C3E50),
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.4), width: 1),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1),
       ),
       alignment: Alignment.center,
       child: Text(
         number?.toString() ?? '',
-        style: AppTextStyles.labelSmall.copyWith(
+        style: TextStyle(
           color: Colors.white,
-          fontSize: size * 0.35,
+          fontSize: size * 0.38,
           fontWeight: FontWeight.bold,
         ),
       ),
     );
   }
 
+  Widget _buildPlayerNode(_LineupPlayer player) {
+    Widget? subTabBadge;
+    if (subTab == 'Performance') {
+      final ratingDouble = double.tryParse(player.rating ?? '') ?? 6.0;
+      Color badgeColor = const Color(0xFFC62828); // Red
+      if (ratingDouble >= 7.0) {
+        badgeColor = const Color(0xFF2E7D32); // Green
+      } else if (ratingDouble >= 5.0) {
+        badgeColor = const Color(0xFFF9A825); // Amber
+      }
+
+      subTabBadge = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+        decoration: BoxDecoration(
+          color: badgeColor,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: const [
+            BoxShadow(color: Colors.black45, blurRadius: 2, offset: Offset(0, 1)),
+          ],
+        ),
+        child: Text(
+          player.rating ?? '6.2',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+    } else if (subTab == 'Age') {
+      subTabBadge = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E3A8A),
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: const [
+            BoxShadow(color: Colors.black45, blurRadius: 2, offset: Offset(0, 1)),
+          ],
+        ),
+        child: Text(
+          '${player.age ?? 25}',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+    } else if (subTab == 'Club') {
+      if (player.clubLogo != null && player.clubLogo!.isNotEmpty) {
+        subTabBadge = Container(
+          width: 17,
+          height: 17,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(color: Colors.black45, blurRadius: 2, offset: Offset(0, 1)),
+            ],
+          ),
+          padding: const EdgeInsets.all(1.5),
+          child: ClipOval(
+            child: CachedNetworkImage(
+              imageUrl: player.clubLogo!,
+              fit: BoxFit.cover,
+              errorWidget: (context, url, error) => const Icon(Icons.shield, size: 10, color: Colors.blueGrey),
+            ),
+          ),
+        );
+      }
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 44,
+          height: 44,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              // Photo Avatar
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 1.5),
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black45, blurRadius: 3, offset: Offset(0, 1)),
+                  ],
+                ),
+                child: ClipOval(
+                  child: (player.photo != null && player.photo!.isNotEmpty)
+                      ? CachedNetworkImage(
+                          imageUrl: player.photo!,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => _avatarPlaceholder(player.number, size: 36),
+                          errorWidget: (context, url, error) => _avatarPlaceholder(player.number, size: 36),
+                        )
+                      : _avatarPlaceholder(player.number, size: 36),
+                ),
+              ),
+
+              // Subbed out red arrow
+              if (player.subbedOut)
+                Positioned(
+                  top: -2,
+                  left: -2,
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFC62828),
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: Colors.black45, blurRadius: 2)],
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.arrow_downward, color: Colors.white, size: 10),
+                  ),
+                ),
+
+              // Cards
+              if (player.redCard || player.yellowCard)
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: Container(
+                    width: 9,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: player.redCard ? const Color(0xFFC62828) : const Color(0xFFFFB300),
+                      borderRadius: BorderRadius.circular(2),
+                      boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 2)],
+                    ),
+                  ),
+                ),
+
+              // Goals
+              if (player.goals > 0)
+                const Positioned(
+                  bottom: -2,
+                  left: -4,
+                  child: Text('⚽', style: TextStyle(fontSize: 10)),
+                ),
+
+              // Assists
+              if (player.assists > 0)
+                const Positioned(
+                  bottom: -2,
+                  right: -4,
+                  child: Text('👟', style: TextStyle(fontSize: 10)),
+                ),
+
+              // Sub-Tab badge (Performance / Age / Club)
+              if (subTabBadge != null)
+                Positioned(
+                  bottom: -6,
+                  child: subTabBadge,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 7),
+        Container(
+          constraints: const BoxConstraints(maxWidth: 72),
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Text(
+            '${player.number != null ? "${player.number} " : ""}${_shortenPlayerName(player.name)}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              shadows: [
+                Shadow(color: Colors.black, blurRadius: 3, offset: Offset(0, 1)),
+              ],
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildTacticalPitch(BuildContext context, List<_LineupPlayer> starters) {
     final Map<int, List<_LineupPlayer>> rowGroups = {};
     for (final player in starters) {
-      final row = _getRow(player.grid);
-      if (row != null) {
-        rowGroups.putIfAbsent(row, () => []).add(player);
-      }
+      final row = _getRow(player.grid) ?? 1;
+      rowGroups.putIfAbsent(row, () => []).add(player);
     }
 
     final sortedRows = rowGroups.keys.toList()..sort();
     final maxRow = sortedRows.isNotEmpty ? sortedRows.last : 5;
 
-    const pitchHeight = 360.0;
+    const pitchHeight = 440.0;
     const playerWidth = 72.0;
-    const playerHeight = 58.0;
+    const playerHeight = 72.0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1438,7 +1947,8 @@ class _LineupCard extends StatelessWidget {
           if (maxRow <= 1) {
             yFraction = 0.5;
           } else {
-            yFraction = 0.88 - (row - 1) * (0.88 - 0.12) / (maxRow - 1);
+            // Row 1 (GK) at top, Row max (Striker) at bottom
+            yFraction = 0.13 + (row - 1) * (0.87 - 0.13) / (maxRow - 1);
           }
 
           for (int i = 0; i < count; i++) {
@@ -1446,9 +1956,14 @@ class _LineupCard extends StatelessWidget {
             double xFraction;
             if (count == 1) {
               xFraction = 0.5;
+            } else if (count == 2) {
+              xFraction = 0.30 + i * 0.40;
+            } else if (count == 3) {
+              xFraction = 0.20 + i * 0.30;
+            } else if (count == 4) {
+              xFraction = 0.13 + i * (0.74 / 3);
             } else {
-              final double margin = count == 2 ? 0.28 : (count == 3 ? 0.22 : 0.14);
-              xFraction = margin + i * (1.0 - 2 * margin) / (count - 1);
+              xFraction = 0.08 + i * (0.84 / (count - 1));
             }
 
             final left = xFraction * pitchWidth - playerWidth / 2;
@@ -1460,44 +1975,7 @@ class _LineupCard extends StatelessWidget {
                 top: top,
                 width: playerWidth,
                 height: playerHeight,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (player.id != null)
-                      ClipOval(
-                        child: CachedNetworkImage(
-                          imageUrl: 'https://media.api-sports.io/football/players/${player.id}.png',
-                          width: 28,
-                          height: 28,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => _avatarPlaceholder(player.number),
-                          errorWidget: (context, url, error) => _avatarPlaceholder(player.number),
-                        ),
-                      )
-                    else
-                      _avatarPlaceholder(player.number),
-                    const SizedBox(height: 3),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.2), width: 0.5),
-                      ),
-                      child: Text(
-                        _shortenPlayerName(player.name),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
+                child: _buildPlayerNode(player),
               ),
             );
           }
@@ -1507,80 +1985,106 @@ class _LineupCard extends StatelessWidget {
           height: pitchHeight,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: const Color(0xFF03162C),
-            borderRadius: AppRadius.mdAll,
-            border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.2)),
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF356E42), Color(0xFF285934)],
+            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
           ),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: FootballPitchPainter(),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: FootballPitchPainter(),
+                  ),
                 ),
-              ),
-              ...playerWidgets,
-            ],
+                ...playerWidgets,
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _buildWrapList(BuildContext context, List<_LineupPlayer> starters, bool isDark) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: starters
-          .map(
-            (player) => Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 8,
-              ),
+  Widget _buildSubstitutes(List<_LineupPlayer> substitutes) {
+    if (substitutes.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        Text(
+          'Substitutes',
+          style: TextStyle(
+            color: textPrimary,
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: substitutes.map((p) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF001208) : const Color(0xFF003016),
-                borderRadius: AppRadius.mdAll,
-                border: Border.all(color: AppColors.brandBlue.withValues(alpha: 0.3)),
+                color: const Color(0xFF161922),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: borderColor.withValues(alpha: 0.3)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (player.id != null) ...[
-                    ClipOval(
-                      child: CachedNetworkImage(
-                        imageUrl: 'https://media.api-sports.io/football/players/${player.id}.png',
-                        width: 20,
-                        height: 20,
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) => _avatarPlaceholder(player.number, size: 20),
-                        errorWidget: (context, url, error) => _avatarPlaceholder(player.number, size: 20),
+                  if (p.number != null) ...[
+                    Text(
+                      '${p.number}',
+                      style: TextStyle(
+                        color: textSecondary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                  ] else if (player.number != null) ...[
-                    _avatarPlaceholder(player.number, size: 20),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                   ],
                   Text(
-                    player.name,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                    p.name,
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
+                  if (p.subbedIn) ...[
+                    const SizedBox(width: 5),
+                    const Icon(Icons.arrow_upward, color: Colors.greenAccent, size: 12),
+                  ],
+                  if (p.yellowCard) ...[
+                    const SizedBox(width: 5),
+                    Container(
+                      width: 7,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: Colors.amber,
+                        borderRadius: BorderRadius.circular(1.5),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-            ),
-          )
-          .toList(),
+            );
+          }).toList(),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final startersWithGrid = team.starters.where((p) => _getRow(p.grid) != null).toList();
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -1592,38 +2096,100 @@ class _LineupCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Header Bar on pitch: Team logo, team name, formation pill
           Row(
             children: [
+              if (team.logo.isNotEmpty) ...[
+                ClipOval(
+                  child: CachedNetworkImage(
+                    imageUrl: team.logo,
+                    width: 24,
+                    height: 24,
+                    fit: BoxFit.cover,
+                    errorWidget: (context, url, error) => const Icon(Icons.shield, size: 20),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: Text(
                   team.name,
-                  style: AppTextStyles.titleMedium.copyWith(color: textPrimary),
+                  style: AppTextStyles.titleMedium.copyWith(color: textPrimary, fontWeight: FontWeight.bold),
                 ),
               ),
-              Text(
-                team.formation,
-                style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2E6B38),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  team.formation,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
               ),
             ],
           ),
           if (team.coach != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               'Coach: ${team.coach}',
               style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
             ),
           ],
-          const SizedBox(height: 12),
-          startersWithGrid.length >= 7
-              ? _buildTacticalPitch(context, team.starters)
-              : _buildWrapList(context, team.starters, isDark),
+          const SizedBox(height: 14),
+
+          // Tactical Soccer Pitch or Lineup Not Announced Placeholder
+          if (team.starters.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E2838).withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderColor.withValues(alpha: 0.3)),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E2838),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFF4C82F7).withValues(alpha: 0.3)),
+                    ),
+                    child: const Icon(Icons.shield_outlined, color: Color(0xFF4C82F7), size: 26),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Lineup Not Yet Announced',
+                    style: AppTextStyles.titleMedium.copyWith(color: textPrimary, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Official starting lineup for ${team.name} has not been published yet. Lineups are typically released 60 minutes before kickoff.',
+                    style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            )
+          else
+            _buildTacticalPitch(context, team.starters),
+
+          // Bench / Substitutes
+          _buildSubstitutes(team.substitutes),
         ],
       ),
     );
   }
 }
-
-// ── Shimmer placeholder for sections still loading ────────────────────────────
 
 class _ShimmerSection extends StatelessWidget {
   final bool isDark;
@@ -1695,34 +2261,69 @@ class _PulsingDotState extends State<_PulsingDot>
   }
 }
 
+
+
 class FootballPitchPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.15)
+      ..color = Colors.white.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
+    final fillPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.35)
+      ..style = PaintingStyle.fill;
+
+    final rect = Rect.fromLTWH(10, 10, size.width - 20, size.height - 20);
+
     // Outer boundary
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
-
-    // Center line
-    canvas.drawLine(Offset(0, size.height / 2), Offset(size.width, size.height / 2), paint);
-
-    // Center circle
-    canvas.drawCircle(Offset(size.width / 2, size.height / 2), 40, paint);
-    canvas.drawCircle(Offset(size.width / 2, size.height / 2), 2, paint..style = PaintingStyle.fill);
-    paint.style = PaintingStyle.stroke; // reset
-
-    // Penalty area (bottom - Goalkeeper side)
-    canvas.drawRect(Rect.fromLTRB(size.width * 0.2, size.height * 0.8, size.width * 0.8, size.height), paint);
-    // Goal area (bottom)
-    canvas.drawRect(Rect.fromLTRB(size.width * 0.35, size.height * 0.92, size.width * 0.65, size.height), paint);
+    canvas.drawRect(rect, paint);
 
     // Penalty area (top)
-    canvas.drawRect(Rect.fromLTRB(size.width * 0.2, 0, size.width * 0.8, size.height * 0.2), paint);
+    final penaltyBox = Rect.fromLTRB(
+      rect.left + rect.width * 0.18,
+      rect.top,
+      rect.left + rect.width * 0.82,
+      rect.top + rect.height * 0.20,
+    );
+    canvas.drawRect(penaltyBox, paint);
+
     // Goal area (top)
-    canvas.drawRect(Rect.fromLTRB(size.width * 0.35, 0, size.width * 0.65, size.height * 0.08), paint);
+    final goalBox = Rect.fromLTRB(
+      rect.left + rect.width * 0.35,
+      rect.top,
+      rect.left + rect.width * 0.65,
+      rect.top + rect.height * 0.08,
+    );
+    canvas.drawRect(goalBox, paint);
+
+    // Penalty spot (top)
+    final penaltySpot = Offset(rect.left + rect.width / 2, rect.top + rect.height * 0.14);
+    canvas.drawCircle(penaltySpot, 2.5, fillPaint);
+
+    // Penalty arc (top)
+    canvas.drawArc(
+      Rect.fromCircle(center: penaltySpot, radius: rect.width * 0.14),
+      0.65,
+      math.pi - 1.3,
+      false,
+      paint,
+    );
+
+    // Halfway line (bottom)
+    final halfY = rect.bottom;
+    canvas.drawLine(Offset(rect.left, halfY), Offset(rect.right, halfY), paint);
+
+    // Center circle arc at bottom
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(rect.left + rect.width / 2, halfY), radius: rect.width * 0.20),
+      math.pi,
+      math.pi,
+      false,
+      paint,
+    );
+    canvas.drawCircle(Offset(rect.left + rect.width / 2, halfY), 2.5, fillPaint);
   }
 
   @override

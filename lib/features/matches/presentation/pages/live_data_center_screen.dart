@@ -512,7 +512,10 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
       }
     }
 
-    if (homeStats.isEmpty && awayStats.isEmpty) {
+    final hasNonZeroStats = homeStats.values.any((v) => v != "0" && v != "0%" && v != "0.0") ||
+        awayStats.values.any((v) => v != "0" && v != "0%" && v != "0.0");
+
+    if ((homeStats.isEmpty && awayStats.isEmpty) || !hasNonZeroStats) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -528,14 +531,29 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
       );
     }
 
-    final statKeys = [
-      "Ball Possession",
-      "Total Shots",
-      "Shots on Goal",
-      "Corner Kicks",
-      "Fouls",
-      "Passes %",
-    ];
+    final statAliases = <String, List<String>>{
+      "Ball Possession": ["Ball Possession", "Possession", "possessionPct", "possession"],
+      "Total Shots": ["Total Shots", "SHOTS", "Shots", "totalShots"],
+      "Shots on Goal": ["Shots on Goal", "ON GOAL", "Shots on Target", "shotsOnTarget", "shots on target"],
+      "Corner Kicks": ["Corner Kicks", "wonCorners", "Corners", "corner kicks"],
+      "Fouls": ["Fouls", "foulsCommitted", "fouls", "Fouls Committed"],
+      "Passes %": ["Passes %", "Passing %", "Pass Completion %", "passPct", "passesPct"],
+    };
+
+    String getStat(Map<String, String> map, List<String> aliases) {
+      for (final a in aliases) {
+        final aLower = a.toLowerCase().trim();
+        for (final entry in map.entries) {
+          final kLower = entry.key.toLowerCase().trim();
+          if (kLower == aLower || kLower.contains(aLower)) {
+            return entry.value;
+          }
+        }
+      }
+      return "0";
+    }
+
+    final statKeys = statAliases.keys.toList();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -543,8 +561,8 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
         children: [
           // Stats Comparison List
           ...statKeys.map((key) {
-            final homeVal = homeStats[key] ?? "0";
-            final awayVal = awayStats[key] ?? "0";
+            final homeVal = getStat(homeStats, statAliases[key] ?? [key]);
+            final awayVal = getStat(awayStats, statAliases[key] ?? [key]);
 
             final hNum = double.tryParse(homeVal.replaceAll("%", "")) ?? 0;
             final aNum = double.tryParse(awayVal.replaceAll("%", "")) ?? 0;
@@ -606,18 +624,34 @@ class _LiveDataCenterScreenState extends ConsumerState<LiveDataCenterScreen>
     Color textPrimary,
     Color textSecondary,
   ) {
-    if (lineups.isEmpty) {
+    final hasAnyStarters = lineups.any((t) {
+      if (t is Map && t['startXI'] is List) {
+        return (t['startXI'] as List).isNotEmpty;
+      }
+      return false;
+    });
+
+    if (lineups.isEmpty || !hasAnyStarters) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.people_outline, size: 48, color: Colors.grey),
-            const SizedBox(height: 12),
-            Text(
-              'Lineups not published yet',
-              style: AppTextStyles.bodyMedium.copyWith(color: textSecondary),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.people_outline, size: 48, color: Colors.grey),
+              const SizedBox(height: 12),
+              Text(
+                'Lineups not published yet',
+                style: AppTextStyles.titleMedium.copyWith(color: textPrimary, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Official starting lineups are typically confirmed 60 minutes before kickoff.',
+                style: AppTextStyles.bodySmall.copyWith(color: textSecondary),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       );
     }

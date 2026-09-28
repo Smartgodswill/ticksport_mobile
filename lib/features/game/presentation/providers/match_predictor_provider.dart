@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/providers/user_status_provider.dart';
 import '../../data/datasources/match_predictor_datasource.dart';
+import '../../../../core/utils/error_extractor.dart';
 
 class MatchPredictorState {
   final bool isLoading;
@@ -94,7 +95,7 @@ class MatchPredictorNotifier extends StateNotifier<MatchPredictorState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: e.toString().replaceAll('Exception: ', ''),
+        error: ErrorExtractor.extract(e),
       );
     }
   }
@@ -163,7 +164,7 @@ class MatchPredictorNotifier extends StateNotifier<MatchPredictorState> {
     } catch (e) {
       state = state.copyWith(
         isSubmitting: false,
-        error: e.toString().replaceAll('Exception: ', ''),
+        error: ErrorExtractor.extract(e),
       );
       return false;
     }

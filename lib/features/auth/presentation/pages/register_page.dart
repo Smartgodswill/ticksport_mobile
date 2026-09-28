@@ -113,7 +113,7 @@ class RegisterPage extends ConsumerWidget {
                               ),
                               SizedBox(height: 12.h),
                               Text(
-                                'The best AI-powered sport predictions app for every match. Join thousands of winning bettors today.',
+                                'The best AI-powered sport predictions app for every match. Join thousands of passionate sports fans today.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 13.sp,

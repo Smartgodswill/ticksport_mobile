@@ -211,7 +211,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
     if (isUnrelated) {
       setState(() {
         _messages.add(ChatBubbleMessage(
-          text: "I am a specialized football AI analyst for TickSport. I can only answer questions related to football, team performance, match tactics, and fixture predictions for ${widget.match.homeTeamName} vs ${widget.match.awayTeamName}. Please ask a football-related question!",
+          text: "I am a specialized football AI analyst for Predict. I can only answer questions related to football, team performance, match tactics, and fixture predictions for ${widget.match.homeTeamName} vs ${widget.match.awayTeamName}. Please ask a football-related question!",
           isUser: false,
           time: DateTime.now(),
         ));

@@ -284,7 +284,7 @@ class _NewsCommentsBottomSheetState extends ConsumerState<NewsCommentsBottomShee
                   )
                 else
                   Text(
-                    '⚽ Verified TickSport Fan',
+                    '⚽ Verified Predict Fan',
                     style: TextStyle(
                       color: isDark ? Colors.white60 : Colors.black54,
                       fontWeight: FontWeight.w600,

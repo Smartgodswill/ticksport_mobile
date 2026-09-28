@@ -151,9 +151,15 @@ abstract final class MatchModel {
       kickoffTime: kickoffTime,
       status: status,
       tvChannel: json['tv_channel'] as String?,
-      odds: json['odds'] as Map<String, dynamic>?,
-      broadcast: json['broadcast'] as Map<String, dynamic>?,
-      stats: json['stats'] as Map<String, dynamic>?,
+      odds: json['odds'] is Map ? Map<String, dynamic>.from(json['odds'] as Map) : null,
+      broadcast: json['broadcast'] is Map
+          ? Map<String, dynamic>.from(json['broadcast'] as Map)
+          : (json['broadcast'] is List
+              ? {for (int i = 0; i < (json['broadcast'] as List).length; i++) 'ch_$i': (json['broadcast'] as List)[i].toString()}
+              : null),
+      stats: json['stats'] is Map
+          ? Map<String, dynamic>.from(json['stats'] as Map)
+          : (json['stats'] is List ? {'response': json['stats']} : null),
       lineups: json['lineups'] as List<dynamic>?,
       events: json['events'] as List<dynamic>?,
       aiPrediction: (json['ai_prediction'] ?? json['aiPrediction']) as Map<String, dynamic>?,

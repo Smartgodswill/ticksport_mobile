@@ -65,6 +65,9 @@ dependencies:
   fl_chart: ^1.2.0
   video_player: ^2.13.0
   chess: ^0.8.1
+  share_plus: ^13.3.0
+  pdf: ^3.13.0
+  path_provider: ^2.1.6
 
 
 

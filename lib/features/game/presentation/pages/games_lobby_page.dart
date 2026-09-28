@@ -428,6 +428,11 @@ class _LiveChallengeCard extends StatelessWidget {
                   child: Image.asset(
                     game.imagePath,
                     fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => const Icon(
+                      Icons.sports_esports,
+                      color: AppColors.brandBlue,
+                      size: 28,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -568,6 +573,11 @@ class _UpcomingChallengeCard extends StatelessWidget {
                               child: Image.asset(
                                 game.imagePath,
                                 fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) => const Icon(
+                                  Icons.sports_esports,
+                                  color: AppColors.brandBlue,
+                                  size: 32,
+                                ),
                               ),
                             ),
                           ),

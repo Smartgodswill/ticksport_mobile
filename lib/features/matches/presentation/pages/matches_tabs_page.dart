@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import 'live_tab.dart';
 import 'schedule_tab.dart';
-import 'news_tab.dart';
+import '../../../updates/presentation/pages/updates_tab.dart';
 
 class MatchesTabsPage extends StatefulWidget {
   const MatchesTabsPage({super.key});
@@ -50,7 +50,7 @@ class _MatchesTabsPageState extends State<MatchesTabsPage> {
         onPageChanged: (i) => setState(() => _outerIndex = i),
         children: const [
           _MatchesInnerTabs(),
-          NewsTab(),
+          UpdatesTab(),
         ],
       ),
     );
@@ -80,7 +80,7 @@ class _OuterTabBar extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         _Tab(
-          label: 'News',
+          label: 'Updates',
           selected: selectedIndex == 1,
           onTap: () => onTabSelected(1),
         ),

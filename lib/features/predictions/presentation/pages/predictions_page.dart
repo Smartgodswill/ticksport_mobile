@@ -26,7 +26,7 @@ class _PredictionsPageState extends ConsumerState<PredictionsPage> {
     {"id": "All", "label": "🌟 All"},
     {"id": "Rewards", "label": "🔥 Rewards"},
     {"id": "Wins", "label": "🏆 Wins"},
-    {"id": "Stakes", "label": "🎯 Stakes"},
+    {"id": "Stakes", "label": "🎯 Predictions"},
     {"id": "Purchases", "label": "💎 Coin Packs"},
   ];
 
